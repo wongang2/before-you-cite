@@ -102,9 +102,11 @@ npm run deploy:pages   # Pages (dist-pages 를 만들고 올림)
 |---|---|---|
 | 기획 | OpenAI GPT(Codex), Google Gemini, Anthropic Claude | 쓰는 사람과 다룰 표현을 두고 세 모델의 의견을 따로 받아 비교했습니다. 판정 기준은 GenRank.com 「1위 표시 사용 규칙」·이용약관·방법론 원문을 읽고 정했습니다 |
 | 제작 | Anthropic Claude Code(Claude Sonnet 5.5, Claude Opus 5.5) | 낱말 규칙, 판정 함수, Worker 서버, 캐시·예산, 출처 줄, 화면, 테스트, 배포 설정, 이 README |
-| 검증 | Anthropic Claude Opus 5.5, OpenAI GPT(Codex) | 제출 전 설명 문장과 공모 규정 대조 점검. 화면 숫자는 GenRank API 응답 원본과 스크립트로 다시 더해 대조했습니다 |
+| 검증 | Anthropic Claude Opus 5.5, OpenAI GPT(Codex), Google Gemini | Claude·GPT 는 제출 전 설명 문장과 공모 규정 대조 점검, Gemini 는 이 README 만 읽고 무엇을 하는 도구인지 한 줄로 말하게 해 설명이 통하는지 확인했습니다. 화면 숫자는 GenRank API 응답 원본과 스크립트로 다시 더해 대조했습니다 |
 
 화면의 판정은 낱말 규칙과 GenRank 숫자로 만들며, 서비스가 돌 때 언어 모델을 부르지 않습니다.
+
+남의 코드: 배포되는 코드에 외부 라이브러리가 없습니다. 개발·배포 도구로 wrangler(Cloudflare, MIT·Apache-2.0)와 esbuild(MIT)만 씁니다.
 
 ## 출처와 이용 조건
 
