@@ -291,7 +291,8 @@ test('지역 안내: 지역 이름과 순위 표현이 함께 있을 때만', ()
   for (const t of no) assert.equal(regionNotice(t, [{ expr: 'rank' }]), null, t);
   assert.equal(regionNotice('강남에서 먹었다', []), null, '순위 표현이 없으면 안내하지 않음');
   assert.equal(findRegionName('역삼동'), '역삼동');
-  assert.match(REGION_NOTICE, /전국 기준만 공개해 판정하지 않습니다/);
+  assert.match(REGION_NOTICE, /지역 순위 문장을 판정하지 않습니다/);
+  assert.doesNotMatch(REGION_NOTICE, /전국 기준만 공개/);
 });
 
 test('지역 안내: 전국 기준 판정은 그대로 하고 안내 한 줄만 더한다', async () => {
