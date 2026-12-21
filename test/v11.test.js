@@ -126,8 +126,8 @@ test('캐시: 분야·에디션 키로 줄인 값만 저장하고, 같은 주에
   const s = cacheSetup(); // 2026-12-23(수)
   await loadSources(s.get, 'services-restaurant-brands');
   assert.equal(s.calls(), 3, '출처·질문·답변 각 1건');
-  const keys = [...s.m.keys()].filter((k) => k.startsWith('v1:'));
-  assert.ok(keys.every((k) => k.startsWith('v1:2026-12-20:')), '키에 그 주(일요일)가 들어간다');
+  const keys = [...s.m.keys()].filter((k) => k.startsWith('v2:'));
+  assert.ok(keys.every((k) => k.startsWith('v2:2026-12-20:')), '키에 그 주(일요일)가 들어간다');
   assert.ok(keys.some((k) => k.includes('/categories/services-restaurant-brands/citations')), '키에 분야가 들어간다');
   const stored = keys.map((k) => s.m.get(k));
   assert.ok(stored.every((v) => v.length < 4000), `수 KB 이하: ${stored.map((v) => v.length)}`);
