@@ -2,7 +2,7 @@
 
 **AI 추천 순위를 인용하는 문장을, 뉴스레터에 쓰기 전에 GenRank.com 숫자로 맞춰 보는 교열대입니다.**
 
-- 배포 주소: https://before-you-cite.pages.dev (Cloudflare Pages), 같은 앱이 https://before-you-cite.af-ledger-comments.workers.dev (Worker) 에도 올라가 있습니다
+- 배포 주소: https://before-you-cite.pages.dev (Cloudflare Pages)
 - 출처: GenRank.com (모든 화면 아래에 항상 표시됩니다)
 - GenRank.com 개발·영상 공모전 2027 개발 트랙 출품작
 
