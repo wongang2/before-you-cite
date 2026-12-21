@@ -2,7 +2,7 @@
 // get(path, params, kind) 는 cache.js 의 makeGetter 가 만든 함수(테스트에서는 가짜).
 
 import { findExpressions, findEditionDate, mentionsEdition, findEndorsement, EXPR } from './phrases.js';
-import { compactCategories, pickEntityInCategory, findCategoriesInText, findLeaderNames, leaderIndex, norm, candidateNames, pickEntity, chooseCategory, searchCategories } from './names.js';
+import { compactCategories, pickEntityInCategory, findCategoriesInText, findLeaderNames, leaderIndex, norm, candidateNames, pickEntity, chooseCategory, searchCategories, similarRanked } from './names.js';
 import { judge, categoryUrl, nextMethodologyNotice, SOURCE_LINE } from './judge.js';
 import { ApiError, BusyError } from './genrank.js';
 import { isSunday, kstWeekStart, labelDate } from './format.js';
@@ -224,6 +224,10 @@ export async function check(get, input, deps = {}) {
   if (outside) rk = { rank: outside.rank, previous_rank: null };
   facts.ranking = latest ? { week_start: latest.week_start, previous_week: latest.previous_week, methodology_version: latest.methodology_version, rank: rk ? rk.rank : null, previous_rank: rk ? rk.previous_rank : null } : null;
   if (outside) notices.push(`${category.name_ko} 순위표 상위 100위 밖의 이름이라 이름 개요(GenRank.com)의 ${category.name_ko} 순위를 썼습니다. 올랐는지 비교할 지난 순위는 없습니다.`);
+  if (outside) {
+    const sim = similarRanked(latest && latest.rankings, entity);
+    if (sim) notices.push(`${category.name_ko} 순위표에 비슷한 이름 「${sim.name}」(${sim.rank}위)이 따로 있습니다. GenRank 는 두 이름을 다른 항목으로 잽니다. 그 이름을 뜻했다면 「${sim.name}」으로 다시 넣어 주세요.`);
+  }
 
   // 문장에 적힌 에디션 날짜가 최신이 아니면 그날 순위를 읽어 과거형으로 고친다
   const wanted = input.edition || findEditionDate(text, latest ? latest.week_start.slice(0, 4) : String(now.getFullYear()));

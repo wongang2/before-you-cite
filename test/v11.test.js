@@ -355,3 +355,16 @@ test('하위 호환: 출처 줄이 없는 응답은 sources 가 null', async () 
   const out = await check(outsideGet(), { text: '밖치과는 가짜 치과 분야 1위' });
   assert.equal(out.sources, null);
 });
+
+// 12/22 2회차 결함 검사: 「서울대치과병원」(중복 항목 168위)을 1위 「서울대학교치과병원」과 헷갈리지 않게 비슷한 이름을 알린다
+import { similarRanked, nameCore } from '../src/names.js';
+test('비슷한 이름: 대학교↔대 줄임, 회사 꼬리, 같은 id·짧은 이름·다른 이름은 안 잡음', () => {
+  const rows = [{ id: 'a', name: '서울대학교치과병원', rank: 1 }, { id: 'b', name: '유디치과', rank: 2 }, { id: 'c', name: '연세대학교 치과병원', rank: 3 }];
+  assert.equal(similarRanked(rows, { id: 'x', name: '서울대치과병원' })?.name, '서울대학교치과병원');
+  assert.equal(similarRanked(rows, { id: 'y', name: '연세대 치과병원' })?.rank, 3);
+  assert.equal(similarRanked(rows, { id: 'a', name: '서울대학교치과병원' }), null, '같은 id 는 빼고');
+  assert.equal(similarRanked(rows, { id: 'z', name: '부산대치과병원' }), null, '다른 이름');
+  assert.equal(similarRanked(rows, { id: 'q', name: '치과' }), null, '짧은 이름');
+  assert.equal(similarRanked([{ id: 'm', name: '(주)맘스터치', rank: 1 }], { id: 'n', name: '맘스터치 주식회사' })?.rank, 1);
+  assert.equal(nameCore('서울대학교 치과병원'), nameCore('서울대치과병원'));
+});

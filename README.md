@@ -11,6 +11,8 @@
 ## 누가, 언제 쓰나요
 
 매주 생활·문화 뉴스레터를 발행하는 편집자가, 「AI 가 꼽은 1위」 같은 문장을 보내기 직전에 씁니다.
+지금은 GenRank.com 순위 쪽을 열어 숫자를 옮겨 적고, 「1위 표시 사용 규칙」을 따로 읽으며 카테고리·에디션 날짜·출처를 손으로 붙여야 합니다. 「모든 AI 가」 「올랐다」처럼 숫자 하나로는 확인되지 않는 표현은 언급 표와 이력까지 열어 봐야 합니다.
+이 도구는 그 대조를 문장 하나 붙여 넣는 것으로 끝냅니다.
 휴대폰에서 열면 설명 없이 끝까지 쓸 수 있게 만들었습니다.
 
 ## 하는 일
@@ -94,11 +96,15 @@ npm run deploy:pages   # Pages (dist-pages 를 만들고 올림)
 - `test/` 판정 함수(다섯 표현 × 같음/다름/null/방법론 변경), 낱말 찾기, 캐시·예산·429, 1.1(출처 줄·주 단위 캐시·순위 밖 이름·301·지역·오류 문구, `test/v11.test.js`)
 - `scripts/build-pages.mjs` Cloudflare Pages 용 묶음(`dist-pages/`: 정적 파일 + `_worker.js`)
 
-## AI 코딩 도구 사용
+## AI 도구 사용
 
-- 코드 작성에 Claude(Anthropic의 Claude Code)를 사용했습니다: 낱말 규칙, 판정 함수, Worker 서버, 캐시·예산, 출처 줄, 화면, 테스트, 배포 설정, 이 README. 1.0 은 Claude Sonnet 5.5, 1.1 은 Claude Opus 5.5 가 작성했습니다.
-- 기획 단계에서는 여러 AI 모델의 의견을 비교해 쓰는 사람(뉴스레터 편집자)과 다섯 표현을 골랐고, 판정 기준은 GenRank.com 의 「1위 표시 사용 규칙」·이용약관·방법론 원문을 읽고 정했습니다.
-- 제출 전 숫자는 GenRank API 응답 원본과 손으로 다시 대조했습니다.
+| 단계 | 쓴 도구 | 쓴 범위 |
+|---|---|---|
+| 기획 | OpenAI GPT(Codex), Google Gemini, Anthropic Claude | 쓰는 사람과 다룰 표현을 두고 세 모델의 의견을 따로 받아 비교했습니다. 판정 기준은 GenRank.com 「1위 표시 사용 규칙」·이용약관·방법론 원문을 읽고 정했습니다 |
+| 제작 | Anthropic Claude Code(Claude Sonnet 5.5, Claude Opus 5.5) | 낱말 규칙, 판정 함수, Worker 서버, 캐시·예산, 출처 줄, 화면, 테스트, 배포 설정, 이 README |
+| 검증 | Anthropic Claude Opus 5.5, OpenAI GPT(Codex) | 제출 전 설명 문장과 공모 규정 대조 점검. 화면 숫자는 GenRank API 응답 원본과 스크립트로 다시 더해 대조했습니다 |
+
+화면의 판정은 낱말 규칙과 GenRank 숫자로 만들며, 서비스가 돌 때 언어 모델을 부르지 않습니다.
 
 ## 출처와 이용 조건
 

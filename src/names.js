@@ -168,3 +168,17 @@ export function pickEntityInCategory(results, query, categoryKey) {
   }
   return out;
 }
+
+/** 순위표 안의 「비슷한 이름」(GenRank 가 따로 재는 항목). 「대학교」↔「대」, 회사 꼬리만 다른 이름을 찾는다 */
+export function nameCore(s) {
+  return norm(s).replace(/대학교/g, '대').replace(/주식회사|㈜/g, '');
+}
+export function similarRanked(rows, entity) {
+  const me = nameCore(entity && entity.name);
+  if (me.length < 3) return null;
+  return (rows || []).find((r) => {
+    if (!r || r.id === entity.id) return false;
+    const c = nameCore(r.name);
+    return c.length >= 3 && (c === me || c.includes(me) || me.includes(c));
+  }) || null;
+}
