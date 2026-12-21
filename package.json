@@ -1,0 +1,15 @@
+{
+  "name": "before-you-cite",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "인용 전에 (Before You Cite) - GenRank.com 순위 문장 교열대",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

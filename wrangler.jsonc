@@ -1,0 +1,17 @@
+{
+  "name": "before-you-cite",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-08-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "kv_namespaces": [
+    { "binding": "CACHE", "id": "41bec2b0eeba46fe807490c3e653cf2e" }
+  ],
+  "vars": {
+    "DAILY_BUDGET": "800",
+    "MONTHLY_BUDGET": "8000"
+  }
+}
