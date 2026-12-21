@@ -51,6 +51,25 @@ function card(r, i) {
   </article>`;
 }
 
+function sourcesBlock(src, catName) {
+  if (!src) return '';
+  const doms = src.domains.length
+    ? `<ol class="doms">${src.domains.map((d) => `<li><b>${esc(d.domain)}</b><span>답변 ${d.responses}건에서 인용</span></li>`).join('')}</ol>`
+    : '';
+  const ex = src.example
+    ? `<div class="example"><p class="exq">질문 한 건의 답 기준: 「${esc(src.example.question)}」</p>
+        <p class="exs">${esc(src.example.service)} 의 답변 앞부분</p>
+        <blockquote>${esc(src.example.excerpt)}</blockquote>
+        <ul class="cites">${src.example.citations.map((c) => `<li><a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${esc(c.title || c.domain)}</a><span>${esc(c.domain)}</span></li>`).join('')}</ul></div>`
+    : '';
+  return `<section class="srcline" aria-label="인용 출처">
+    <h3>AI 답변이 댄 출처</h3>
+    <p class="srcsum">${esc(catName)} · ${esc(src.edition.label)} 에디션 기준, AI 답변 ${src.answers}건 중 ${src.cited}건이 출처를 댔습니다.</p>
+    ${doms}${ex}
+    <p class="muted">분야 안의 질문 전체를 모은 수치와, 질문 한 건의 답 한 곳을 보인 것입니다. 어떤 출처나 이름을 추천·보증하는 뜻이 아닙니다.</p>
+  </section>`;
+}
+
 function render(data) {
   last = data;
   if (!data.ok) return renderError(data);
@@ -67,6 +86,7 @@ function render(data) {
     html += '<p class="notice">고칠 표현을 찾지 못했습니다.</p>';
   }
   html += data.results.map(card).join('');
+  html += sourcesBlock(data.sources, data.category.name);
   if (data.methodologyNotice) html += `<p class="notice">${esc(data.methodologyNotice)}</p>`;
   out.innerHTML = html;
   out.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -75,7 +95,7 @@ function render(data) {
 function renderError(d) {
   if (d.code === 'no_entity') {
     const g = d.categoryGuess;
-    out.innerHTML = `<div class="err">${esc(d.message)}.
+    out.innerHTML = `${(d.notices || []).map((n) => `<p class="notice">${esc(n)}</p>`).join('')}<div class="err">${esc(d.message)}.
       ${g ? `<br><button type="button" class="chip" id="useguess" data-key="${esc(g.key)}" data-name="${esc(g.name)}">「${esc(g.name)}」에서 이름 고르기</button>` : '<br>아래 「골라서 보기」에서 카테고리와 이름을 골라 보세요.'}</div>`;
     $('useguess')?.addEventListener('click', (e) => { showTab('pick'); pickCategory(e.target.dataset.key, e.target.dataset.name); });
     return;
@@ -193,12 +213,23 @@ function drawNames(f) {
   const items = picked.names.filter((n) => !q || n.name.replace(/\s+/g, '').toLowerCase().includes(q));
   $('namelist').innerHTML = items.length
     ? items.map((n) => `<li><button type="button" data-id="${esc(n.id)}" data-name="${esc(n.name)}"><span class="rk">${n.rank}위</span><strong>${esc(n.name)}</strong></button></li>`).join('')
-    : '<li class="loading">상위 100위 안에 그 이름이 없습니다.</li>';
+    : `<li class="loading">상위 100위 안에 그 이름이 없습니다.${q.length >= 2 ? `<br><button type="button" class="chip" id="findout">「${esc(f.trim())}」 100위 밖에서 찾기</button>` : ''}</li>`;
 }
+async function findOutside(q) {
+  $('namelist').innerHTML = '<li class="loading">GenRank.com 에서 찾는 중…</li>';
+  const d = await api(`/api/names?key=${encodeURIComponent(picked.cat.key)}&q=${encodeURIComponent(q)}`);
+  if (!d.ok) { $('namelist').innerHTML = `<li class="err">${esc(d.message)}</li>`; return; }
+  $('namelist').innerHTML = d.items.length
+    ? d.items.map((n) => `<li><button type="button" data-id="${esc(n.id)}" data-name="${esc(n.name)}"><span class="rk">100위 밖</span><strong>${esc(n.name)}</strong></button></li>`).join('')
+    : `<li class="loading">${esc(picked.cat.name)} 분야에서 그 이름을 찾지 못했습니다. 이름을 줄이거나 다르게 적어 보세요.</li>`;
+}
+$('namelist').addEventListener('click', (e) => {
+  if (e.target.id === 'findout') findOutside($('nameq').value.trim());
+});
 $('nameq').addEventListener('input', () => drawNames($('nameq').value));
 $('namelist').addEventListener('click', (e) => {
   const b = e.target.closest('button');
-  if (!b) return;
+  if (!b || b.id === 'findout') return;
   picked.entity = { id: b.dataset.id, name: b.dataset.name };
   $('step2').hidden = true;
   $('step3').hidden = false;

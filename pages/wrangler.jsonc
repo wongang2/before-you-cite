@@ -1,0 +1,13 @@
+{
+  // Cloudflare Pages 용 설정(advanced mode: dist-pages/_worker.js). 같은 KV 를 CACHE 로 묶는다.
+  "name": "before-you-cite",
+  "pages_build_output_dir": "../dist-pages",
+  "compatibility_date": "2026-08-01",
+  "kv_namespaces": [
+    { "binding": "CACHE", "id": "41bec2b0eeba46fe807490c3e653cf2e" }
+  ],
+  "vars": {
+    "DAILY_BUDGET": "800",
+    "MONTHLY_BUDGET": "8000"
+  }
+}

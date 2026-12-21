@@ -107,3 +107,17 @@ details.notes p { margin: 4px 0; }
 .src span { opacity: .88; }
 @media (min-width: 700px) { body { font-size: 17px; } }
 .sum a { color: var(--brand); font-weight: 600; }
+
+.srcline { margin: 14px 0; padding: 12px 14px; border: 1px solid #d9e2dc; border-radius: 10px; background: #fff; }
+.srcline h3 { margin: 0 0 6px; font-size: 1rem; }
+.srcsum { margin: 0 0 8px; font-weight: 600; }
+.doms { margin: 0 0 10px; padding-left: 1.2em; }
+.doms li { margin: 2px 0; }
+.doms li span, .cites li span { margin-left: 8px; color: #52605a; font-size: .85rem; }
+.example { margin: 8px 0; padding: 8px 10px; background: #f4f8f5; border-radius: 8px; }
+.example .exq { margin: 0 0 4px; font-weight: 600; font-size: .92rem; }
+.example .exs { margin: 0 0 4px; color: #52605a; font-size: .85rem; }
+.example blockquote { margin: 0 0 8px; padding-left: 10px; border-left: 3px solid #86b79a; font-size: .92rem; line-height: 1.55; overflow-wrap: anywhere; }
+.cites { margin: 0; padding-left: 1.2em; font-size: .9rem; }
+.cites a { overflow-wrap: anywhere; }
+.srcline .muted { margin: 8px 0 0; color: #52605a; font-size: .8rem; }

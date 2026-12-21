@@ -4,7 +4,9 @@
 import { genrankFetch, BusyError } from './genrank.js';
 import { kstDate, kstWeekStart } from './format.js';
 
-const FRESH_SECONDS = { default: 6 * 3600, entity: 24 * 3600, categories: 24 * 3600, methodology: 6 * 3600 };
+const FRESH_SECONDS = { default: 6 * 3600, entity: 24 * 3600, categories: 24 * 3600, methodology: 6 * 3600, sources: 8 * 86400 };
+// sources(출처 줄)는 분야·에디션 키에 줄인 값만 저장하고, 키의 주가 끝날 때까지 다시 부르지 않는다.
+// 단, 저장된 값의 에디션이 키의 주보다 옛것이면(새 에디션이 아직 안 열린 때) 짧게 쓴다.
 const SUNDAY_SECONDS = 1800; // 에디션이 바뀌는 날은 짧게
 const HARD_TTL = 10 * 86400; // KV 보관 기간(예산이 바닥났을 때 쓰는 묵은 값)
 
@@ -54,7 +56,8 @@ export async function budgetUsed(env, now = new Date()) {
 }
 
 /**
- * @returns {(path:string, params?:object, kind?:string)=>Promise<{data:any, stale:boolean, at:number}>}
+ * @returns {(path:string, params?:object, kind?:string, opt?:{reduce?:(data:any)=>any})=>Promise<{data:any, stale:boolean, at:number}>}
+ * opt.reduce: 저장하기 전에 값을 줄이는 함수(KV 에는 줄인 값만 들어간다)
  */
 export function makeGetter(env, deps = {}) {
   const store = kvOf(env) || new Memory();
@@ -62,18 +65,19 @@ export function makeGetter(env, deps = {}) {
   const fetcher = deps.genrankFetch || genrankFetch;
   const stats = { calls: 0, hits: 0, stale: false, staleAt: null };
 
-  async function cached(path, params = {}, kind = 'default') {
+  async function cached(path, params = {}, kind = 'default', opt = {}) {
     const now = nowFn();
     const sorted = Object.keys(params).sort().map((k) => `${k}=${params[k]}`).join('&');
     const key = `v1:${kstWeekStart(now)}:${path}?${sorted}`;
     const isSunday = new Date(now.getTime() + 9 * 3600e3).getUTCDay() === 0;
-    const fresh = isSunday ? SUNDAY_SECONDS : FRESH_SECONDS[kind] || FRESH_SECONDS.default;
+    let fresh = kind === 'sources' ? FRESH_SECONDS.sources : isSunday ? SUNDAY_SECONDS : FRESH_SECONDS[kind] || FRESH_SECONDS.default;
 
     let entry = mem.get(key);
     if (!entry) {
       const raw = await store.get(key);
       if (raw) { try { entry = JSON.parse(raw); mem.set(key, entry); } catch { /* 깨진 값 무시 */ } }
     }
+    if (kind === 'sources' && entry?.d?.week_start && entry.d.week_start !== kstWeekStart(now)) fresh = SUNDAY_SECONDS;
     if (entry && now.getTime() - entry.at < fresh * 1000) { stats.hits++; return { data: entry.d, stale: false, at: entry.at }; }
 
     const pending = inflight.get(key);
@@ -98,10 +102,10 @@ export function makeGetter(env, deps = {}) {
           if (entry && e instanceof BusyError) { stats.stale = true; stats.staleAt = entry.at; return { data: entry.d, stale: true, at: entry.at }; }
           throw e;
         }
-        const rec = { at: now.getTime(), d: data };
+        const rec = { at: now.getTime(), d: opt.reduce ? opt.reduce(data) : data };
         mem.set(key, rec);
         await store.put(key, JSON.stringify(rec), HARD_TTL);
-        return { data, stale: false, at: rec.at };
+        return { data: rec.d, stale: false, at: rec.at };
       } finally {
         inflight.delete(key);
       }

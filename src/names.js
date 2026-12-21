@@ -149,3 +149,22 @@ export function chooseCategory(entityCategories, textCats, leadKeys) {
   const lead = entityCategories.find((c) => leadKeys && leadKeys.has(c.key));
   return lead || entityCategories[0] || null;
 }
+
+/**
+ * 고른 분야 안에서 검색어와 이름이 맞는 항목만(검색 첫 항목을 그대로 믿지 않는다).
+ * 이름·별칭이 검색어를 포함하거나 검색어가 이름·별칭을 포함하고, 그 이름이 그 분야에 속해야 한다.
+ */
+export function pickEntityInCategory(results, query, categoryKey) {
+  const q = norm(query);
+  const out = [];
+  for (const e of results || []) {
+    if (!e?.id || !e.name) continue;
+    if (!(e.categories || []).some((c) => c.key === categoryKey)) continue;
+    if (!['exact', 'alias', 'name'].includes(e.match?.kind)) continue;
+    const names = [e.name, ...(e.aliases || [])].map(norm).filter((n) => n.length >= 2);
+    if (!names.some((n) => n.includes(q) || q.includes(n))) continue;
+    out.push({ id: String(e.id), name: String(e.name) });
+    if (out.length >= 8) break;
+  }
+  return out;
+}

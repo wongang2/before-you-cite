@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { check, categoryNames, listCategories } from '../src/service.js';
 import { BusyError } from '../src/genrank.js';
-import { CATS, rankings, matrix, history, METHOD, ENTITY_E1 } from './fixtures.js';
+import { CATS, rankings, matrix, history, METHOD, ENTITY_E1, CITATIONS_RAW, QUESTIONS_RAW, RESULTS_RAW } from './fixtures.js';
+import { reduceCitations, reduceQuestions, reduceResults } from '../src/sources.js';
 
 function fakeGet(overrides = {}) {
   const calls = [];
@@ -15,6 +16,10 @@ function fakeGet(overrides = {}) {
     if (path.endsWith('/matrix')) return { data: matrix(), stale: false };
     if (path.endsWith('/history')) return { data: history([['2026-12-13', '7.1'], ['2026-12-20', '7.2']]), stale: false };
     if (path === '/methodology') return { data: METHOD, stale: false };
+    // 출처 줄: 실제 cache.js 처럼 줄인 값을 돌려준다
+    if (path.endsWith('/citations')) return { data: reduceCitations(CITATIONS_RAW), stale: false };
+    if (path.endsWith('/questions')) return { data: reduceQuestions(QUESTIONS_RAW), stale: false };
+    if (/^\/questions\/.+\/results$/.test(path)) return { data: reduceResults(RESULTS_RAW), stale: false };
     throw new Error('unexpected ' + path);
   };
   get.calls = calls;

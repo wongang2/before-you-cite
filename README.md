@@ -1,8 +1,8 @@
-# 인용 전에 (Before You Cite)
+# 인용 전에 (Before You Cite) 1.1
 
 **AI 추천 순위를 인용하는 문장을, 뉴스레터에 쓰기 전에 GenRank.com 숫자로 맞춰 보는 교열대입니다.**
 
-- 배포 주소: https://before-you-cite.af-ledger-comments.workers.dev
+- 배포 주소: https://before-you-cite.pages.dev (Cloudflare Pages), 같은 앱이 https://before-you-cite.af-ledger-comments.workers.dev (Worker) 에도 올라가 있습니다
 - 출처: GenRank.com (모든 화면 아래에 항상 표시됩니다)
 - GenRank.com 개발·영상 공모전 2027 개발 트랙 출품작
 
@@ -30,6 +30,13 @@
 GenRank.com 의 판단이나 보증이 아닙니다. 화면에도 같은 말이 항상 적혀 있습니다.
 방법론 버전은 GenRank `/methodology` 에서 읽어 오며(값을 코드에 적어 두지 않음), 다음 버전(예: 7.3)의 적용일이 예고돼 있으면 결과에 안내합니다.
 
+## 1.1 에서 더한 것
+
+- **출처 줄**: 결과 카드 아래에 그 분야·에디션의 「AI 답변 N건 중 M건이 출처를 댔습니다」, 자주 인용된 도메인 5줄(genrank.com 자신은 뺌), 선두 질문 한 건에서 AI 서비스 한 곳의 답변 앞부분(300자 안팎)과 인용 3개를 보여 줍니다. 「질문 한 건의 답 기준」임을 적고, 추천·보증 뜻으로 읽히는 말은 쓰지 않습니다. 200자 미만이거나 인용이 없는 답(되묻기)은 발췌에서 빼고, 답변 정보가 없는 옛 에디션(2026-10-18 이전)에서는 줄을 숨깁니다.
+- **순위 밖 이름**: 순위표 상위 100 에 없는 이름은, 먼저 고른 분야 안에서 이름이 맞는지 확인한 뒤 이름 개요의 그 분야 순위를 씁니다. 검색 첫 항목을 그대로 믿지 않고, 결과에는 분야 이름을 늘 함께 적습니다. 합쳐진 이름(301)은 응답의 새 id 로 한 번 다시 부릅니다.
+- **지역**: 문장에 지역 이름과 순위 표현이 함께 있으면 「지역 순위는 GenRank 가 전국 기준만 공개해 판정하지 않습니다」 안내를 보이고 전국 기준 판정만 합니다.
+- **오류 문구**: GenRank 응답의 `code` 로 한국어 문구를 고릅니다(측정 안 된 주, 못 찾음, 「N초 뒤 다시」, 「오늘 조회 한도를 다 써서 자정(한국 시간) 뒤 다시」, 그 밖은 일반 문구). 영어 원문은 화면에 내지 않습니다.
+
 ## 쓰는 GenRank API
 
 서버(Cloudflare Worker)의 함수 하나(`src/genrank.js`)만 GenRank 를 부릅니다. 브라우저는 부르지 않습니다.
@@ -42,12 +49,18 @@ GenRank.com 의 판단이나 보증이 아닙니다. 화면에도 같은 말이 
 | `GET /categories/{key}/matrix` | 「가장 많이 추천」「모든 AI 가」「가장 인기」 판정 |
 | `GET /categories/{key}/history` | 「올랐다」 비교 구간의 방법론 버전 |
 | `GET /methodology` | 다음 방법론 적용 예고 |
+| `GET /categories/{key}/citations` | 출처 줄: 출처를 댄 답변 수(`answers`·`cited_answers`)와 인용 도메인 |
+| `GET /categories/{key}/questions` | 출처 줄: 분야 선두 질문 하나 찾기 |
+| `GET /questions/{slug}/results` | 출처 줄: 그 질문에 대한 AI 서비스 한 곳의 답변 앞부분과 인용 |
+| `GET /entities/{id}/overview` | 순위표 밖 이름의 분야별 순위(분야가 맞을 때만) |
 
 호출 한도(분당 30, 하루 1,000, 한 달 10,000)를 지키기 위해:
 
-- 같은 주 안의 같은 요청은 캐시(Cloudflare KV)에서 답합니다. 에디션은 일요일에 바뀌므로 캐시 키에 그 주의 일요일 날짜를 넣고, 일요일에는 신선 기간을 줄입니다.
+- 같은 주 안의 같은 요청은 캐시(Cloudflare KV)에서 답합니다. 에디션은 일요일에 바뀌므로 캐시 키에 분야와 그 주의 일요일 날짜를 넣고, 일요일에는 신선 기간을 줄입니다.
+- 출처 줄은 응답 전체가 아니라 줄인 값(도메인 5줄, 발췌 300자 안팎, 인용 3개, 수 KB)만 분야·에디션 키로 저장하고, 같은 주에는 다시 부르지 않습니다.
+- `If-None-Match`(304)로 한도를 아끼지 않습니다. 실측에서 304 와 서버 캐시 적중도 하루·분당 한도에 1건으로 세어졌습니다. 우리 쪽 장부도 304·오류를 1건으로 셉니다.
 - 하루 호출 예산(기본 800, 일요일은 기본 한도라 60, 한 달 8,000)을 서버가 세고, 넘으면 저장해 둔 값만 씁니다. 저장된 값도 없으면 「오늘 조회 수를 다 썼습니다」 화면을 보여 줍니다.
-- 429 는 `Retry-After` 만큼(8초 이하일 때만) 기다렸다 한 번만 다시 부르고, 그래도 안 되면 「잠시 뒤 다시」 화면입니다.
+- 429 는 `Retry-After`(또는 `retry_after_seconds`) 만큼(8초 이하일 때만) 기다렸다 한 번만 다시 부르고, 그래도 안 되면 「잠시 뒤 다시」 화면입니다.
 - 지수 전체를 내려받아 다시 내보내지 않습니다. 화면에는 사용자가 확인한 이름 하나의 숫자만 나옵니다.
 
 ## 로컬 실행
@@ -59,7 +72,12 @@ echo 'GENRANK_API_KEY=<본인 키>' > .dev.vars   # 이 파일은 git 에 올라
 npx wrangler dev
 ```
 
-키는 https://www.genrank.com/api-key 에서 무료로 발급합니다. 저장소에는 키가 없습니다. 배포에서는 `wrangler secret put GENRANK_API_KEY` 로 서버 환경변수에 넣습니다.
+키는 https://www.genrank.com/api-key 에서 무료로 발급합니다. 저장소에는 키가 없습니다. 배포에서는 서버 환경변수 `GENRANK_API_KEY`(Worker 는 `wrangler secret put`, Pages 는 `wrangler pages secret put`)로 넣습니다.
+
+```bash
+npm run deploy         # Worker
+npm run deploy:pages   # Pages (dist-pages 를 만들고 올림)
+```
 
 ## 구조
 
@@ -67,14 +85,18 @@ npx wrangler dev
 - `src/names.js` 이름·카테고리 찾기
 - `src/judge.js` 판정표(순수 함수)
 - `src/service.js` 요청 하나의 처리 순서(필요한 GenRank 값만 읽음)
+- `src/sources.js` 출처 줄(줄인 값 만들기, 발췌 규칙)
+- `src/region.js` 지역 이름 찾기, 안내 문구
+- `src/messages.js` 응답 code 별 한국어 오류 문구
 - `src/cache.js` 주 단위 캐시, 하루 예산
 - `src/genrank.js` GenRank 호출(유일한 호출 지점, 429 처리)
 - `src/worker.js` `/api/*` 라우트, 나머지는 `public/` 정적 화면
-- `test/` 판정 함수(다섯 표현 × 같음/다름/null/방법론 변경), 낱말 찾기, 캐시·예산·429
+- `test/` 판정 함수(다섯 표현 × 같음/다름/null/방법론 변경), 낱말 찾기, 캐시·예산·429, 1.1(출처 줄·주 단위 캐시·순위 밖 이름·301·지역·오류 문구, `test/v11.test.js`)
+- `scripts/build-pages.mjs` Cloudflare Pages 용 묶음(`dist-pages/`: 정적 파일 + `_worker.js`)
 
 ## AI 코딩 도구 사용
 
-- Claude Code(Anthropic, 모델 Claude Sonnet 5.5)로 이 저장소의 코드를 구현했습니다: 낱말 규칙, 판정 함수, Worker 서버, 캐시·예산, 화면, 테스트, 배포 설정, 이 README.
+- 코드 작성에 Claude(Anthropic의 Claude Code)를 사용했습니다: 낱말 규칙, 판정 함수, Worker 서버, 캐시·예산, 출처 줄, 화면, 테스트, 배포 설정, 이 README. 1.0 은 Claude Sonnet 5.5, 1.1 은 Claude Opus 5.5 가 작성했습니다.
 - 기획 단계에서는 여러 AI 모델의 의견을 비교해 쓰는 사람(뉴스레터 편집자)과 다섯 표현을 골랐고, 판정 기준은 GenRank.com 의 「1위 표시 사용 규칙」·이용약관·방법론 원문을 읽고 정했습니다.
 - 제출 전 숫자는 GenRank API 응답 원본과 손으로 다시 대조했습니다.
 

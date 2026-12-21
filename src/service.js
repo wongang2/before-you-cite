@@ -2,10 +2,12 @@
 // get(path, params, kind) 는 cache.js 의 makeGetter 가 만든 함수(테스트에서는 가짜).
 
 import { findExpressions, findEditionDate, mentionsEdition, findEndorsement, EXPR } from './phrases.js';
-import { compactCategories, findCategoriesInText, findLeaderNames, leaderIndex, norm, candidateNames, pickEntity, chooseCategory, searchCategories } from './names.js';
+import { compactCategories, pickEntityInCategory, findCategoriesInText, findLeaderNames, leaderIndex, norm, candidateNames, pickEntity, chooseCategory, searchCategories } from './names.js';
 import { judge, categoryUrl, nextMethodologyNotice, SOURCE_LINE } from './judge.js';
 import { ApiError, BusyError } from './genrank.js';
 import { isSunday, kstWeekStart, labelDate } from './format.js';
+import { regionNotice } from './region.js';
+import { loadSources } from './sources.js';
 
 const MAX_TEXT = 300;
 
@@ -46,6 +48,23 @@ async function loadMatrix(get, key, entityId) {
   return get(`/categories/${encodeURIComponent(key)}/matrix`, { limit: 50, pin: entityId });
 }
 
+/** 이름 개요에서 고른 분야의 순위. 개요의 에디션이 순위표와 다르거나 분야가 없으면 null */
+async function rankFromOverview(get, entity, categoryKey, week, mark) {
+  if (!entity?.id) return null;
+  let r;
+  try {
+    r = mark(await get(`/entities/${encodeURIComponent(entity.id)}/overview`, {}, 'entity'));
+  } catch (e) {
+    if (e instanceof ApiError || e instanceof BusyError) return null;
+    throw e;
+  }
+  const ov = r.data;
+  if (ov?.meta?.week_start && week && ov.meta.week_start !== week) return null;
+  if (ov?.entity?.id && ov.entity.id !== entity.id) entity.id = ov.entity.id; // 합쳐진 이름은 새 id 를 쓴다
+  const c = (ov?.categories || []).find((x) => x.key === categoryKey);
+  return c && Number.isInteger(c.rank) && c.rank > 0 ? { rank: c.rank } : null;
+}
+
 async function loadHistory(get, key) {
   return get(`/categories/${encodeURIComponent(key)}/history`, { weeks: 8, top: 1 });
 }
@@ -57,6 +76,17 @@ async function loadMethodology(get) {
     if (e instanceof BusyError) return null;
     throw e;
   }
+}
+
+/** 고르기 흐름: 순위표(상위 100) 밖 이름 찾기. 분야를 먼저 정하고, 검색 결과 중 이름·분야가 모두 맞는 것만 돌려준다 */
+export async function searchNamesInCategory(get, key, q) {
+  const cats = await loadCategories(get);
+  const cat = cats.find((c) => c.key === key);
+  if (!cat) return { ok: false, code: 'not_found', message: '그 카테고리를 찾지 못했습니다' };
+  const query = String(q || '').trim().slice(0, 40);
+  if (norm(query).length < 2) return { ok: true, items: [], category: { key: cat.key, name: cat.name_ko } };
+  const { data } = await get('/entities/search', { q: query, limit: 20 }, 'entity');
+  return { ok: true, category: { key: cat.key, name: cat.name_ko }, items: pickEntityInCategory(data.entities, query, key) };
 }
 
 /** 고르기 흐름: 카테고리의 이름 목록(순위 상위 100) */
@@ -153,6 +183,7 @@ export async function check(get, input, deps = {}) {
         ok: false,
         code: 'no_entity',
         message: '문장에서 GenRank 에 있는 이름을 찾지 못했습니다',
+        notices: regionNotice(text, claims) ? [regionNotice(text, claims)] : [],
         categoryGuess: guess ? { key: guess.key, name: guess.name_ko } : null,
         claims,
       };
@@ -186,8 +217,13 @@ export async function check(get, input, deps = {}) {
     latest = r.data;
   }
   const rowOf = (data) => (data?.rankings || []).find((x) => x.id === entity.id) || null;
-  const rk = rowOf(latest);
+  let rk = rowOf(latest);
+  // 순위표(상위 100)에 없으면 이름 개요의 「그 분야」 순위를 쓴다. 분야가 다르면 쓰지 않는다.
+  let outside = null;
+  if (rankingNeeded && latest && !rk) outside = await rankFromOverview(get, entity, category.key, latest.week_start, mark);
+  if (outside) rk = { rank: outside.rank, previous_rank: null };
   facts.ranking = latest ? { week_start: latest.week_start, previous_week: latest.previous_week, methodology_version: latest.methodology_version, rank: rk ? rk.rank : null, previous_rank: rk ? rk.previous_rank : null } : null;
+  if (outside) notices.push(`${category.name_ko} 순위표 상위 100위 밖의 이름이라 이름 개요(GenRank.com)의 ${category.name_ko} 순위를 썼습니다. 올랐는지 비교할 지난 순위는 없습니다.`);
 
   // 문장에 적힌 에디션 날짜가 최신이 아니면 그날 순위를 읽어 과거형으로 고친다
   const wanted = input.edition || findEditionDate(text, latest ? latest.week_start.slice(0, 4) : String(now.getFullYear()));
@@ -234,6 +270,9 @@ export async function check(get, input, deps = {}) {
   if (endorsement) {
     notices.push(`「${endorsement}」: GenRank.com 이 추천·인증·보증·선정했다는 뜻으로 쓰면 안 됩니다. 「GenRank.com 지수 기준」으로 고쳐 쓰세요.`);
   }
+  const rn = text ? regionNotice(text, claims) : null;
+  if (rn) notices.push(rn);
+  const sources = await loadSources(get, category.key);
   const nm = nextMethodologyNotice(facts.methodology, facts.ranking?.week_start);
   const edition = facts.ranking
     ? { week_start: facts.ranking.week_start, label: labelDate(facts.ranking.week_start), methodology_version: facts.ranking.methodology_version }
@@ -248,6 +287,7 @@ export async function check(get, input, deps = {}) {
     methodologyNotice: nm,
     results,
     notices,
+    sources,
     source: SOURCE_LINE,
     claims,
     thisWeek: kstWeekStart(now),

@@ -5,10 +5,11 @@ const BASE = 'https://www.genrank.com/api/v2';
 const MAX_WAIT_SECONDS = 8;
 
 export class BusyError extends Error {
-  constructor(reason, message) {
+  constructor(reason, message, retryAfter) {
     super(message || '잠시 뒤 다시 시도해 주세요');
     this.name = 'BusyError';
     this.reason = reason; // 'rate' | 'quota' | 'budget' | 'unavailable' | 'nokey'
+    this.retryAfter = retryAfter; // 'rate' 일 때 기다릴 초
   }
 }
 
@@ -35,11 +36,12 @@ export async function genrankFetch(env, path, params = {}, opt = {}) {
   const fetchFn = opt.fetchFn || fetch;
   const sleep = opt.sleep || sleepDefault;
   const qs = new URLSearchParams({ language: 'ko', ...Object.fromEntries(Object.entries(params).map(([k, v]) => [k, String(v)])) });
-  const url = `${BASE}${path}?${qs}`;
-  for (let attempt = 0; attempt < 2; attempt++) {
+  let url = `${BASE}${path}?${qs}`;
+  let followed = false; // 합쳐진 이름(301)을 따라가는 것은 한 번만
+  for (let attempt = 0; attempt < 3; attempt++) {
     let res;
     try {
-      res = await fetchFn(url, { headers: { Authorization: `Bearer ${key}`, Accept: 'application/json', 'User-Agent': 'before-you-cite/0.1' } });
+      res = await fetchFn(url, { redirect: 'manual', headers: { Authorization: `Bearer ${key}`, Accept: 'application/json', 'User-Agent': 'before-you-cite/1.1' } });
     } catch {
       throw new BusyError('unavailable');
     }
@@ -54,7 +56,21 @@ export async function genrankFetch(env, path, params = {}, opt = {}) {
         await sleep(Math.max(1, wait) * 1000);
         continue;
       }
-      throw new BusyError('rate');
+      throw new BusyError('rate', undefined, wait);
+    }
+    if (res.status === 301 && !followed) {
+      // 합쳐진 이름: 본문의 redirected_to.id 로 같은 경로를 한 번 다시 부른다(옛 id 는 새 id 로 바뀜)
+      let body = {};
+      try { body = await res.json(); } catch { /* 본문 없음 */ }
+      const to = body?.redirected_to?.id;
+      const m = /^\/entities\/([^/]+)(\/.*)?$/.exec(path);
+      if (to && m) {
+        followed = true;
+        url = `${BASE}/entities/${encodeURIComponent(to)}${m[2] || ''}?${qs}`;
+        attempt--;
+        continue;
+      }
+      throw new ApiError(301, body?.code, body?.error);
     }
     if (res.status === 503) throw new BusyError('unavailable');
     let json = null;
