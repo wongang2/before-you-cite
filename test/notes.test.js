@@ -65,7 +65,7 @@ test('복사 글: 글과 서식 함께, 각주는 셋까지, 문구가 없으면
   const { text, html } = copyOf(note, note.answers[0]);
   assert.ok(text.startsWith(`「${SENT}」 ¹ ² ³\n네이버 AI 브리핑 · 측정 주 2026년 12월 20일`));
   assert.ok(text.includes(`¹ 이 답이 근거로 든 글 「글 1」에 적힌 말: "${NOTE_LINE}" https://a.example.com/1`));
-  assert.ok(text.includes('그 밖에 같은 표시가 있는 글 2개') && !text.includes('a.example.com/4'));
+  assert.ok(text.includes('그 밖에 같은 표시가 있는 글이 2개 더 있습니다.') && !text.includes('a.example.com/4'));
   assert.ok(text.includes('인용한 상품이 협찬받았다는 뜻은 아닙니다') && html.includes('인용한 상품이 협찬받았다는 뜻은 아닙니다'));
   assert.ok(text.endsWith('출처: GenRank.com'));
   assert.equal((html.match(/<li>/g) || []).length, 3);

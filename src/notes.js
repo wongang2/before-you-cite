@@ -119,7 +119,7 @@ export const clearLine = (n) => (n
   ? `이 답이 근거로 든 글 ${n}개를 열어 봤지만 수수료나 협찬을 밝힌 문구를 찾지 못했습니다. 문구를 적지 않은 글일 수도 있습니다.`
   : '이 답이 근거로 든 글 가운데 열어 본 것이 없어 수수료나 협찬 문구를 확인하지 못했습니다.');
 /** 각주가 인용한 상품을 가리키는 것으로 읽히지 않게, 화면과 복사 글에 늘 함께 적는다 */
-export const SCOPE_LINE = '각주는 인용한 문장이 아니라 답 전체가 근거로 든 글에 붙습니다. 인용한 상품이 협찬받았다는 뜻은 아닙니다.';
+export const SCOPE_LINE = '각주는 이 답 전체가 근거로 든 글을 가리킵니다. 인용한 상품이 협찬받았다는 뜻은 아닙니다.';
 export const TOLD_LINE = '이 답은 참고한 글에 제휴나 광고 글이 섞여 있다고 스스로 알렸습니다.';
 /** 확인하지 못한 글이 있을 때만 적는다 */
 export const restLine = (a) => {
@@ -136,7 +136,7 @@ export function copyOf(note, a) {
   const shown = noted.slice(0, 3);
   const marks = shown.map((_, i) => SUP[i]).join(' ');
   const who = `${a.name} · 측정 주 ${labelDate(note.week)}`;
-  const tail = [noted.length ? (noted.length > 3 ? `그 밖에 같은 표시가 있는 글 ${noted.length - 3}개` : '') : clearLine(byState(a, 'clear').length), noted.length && a.told ? TOLD_LINE : '', noted.length ? SCOPE_LINE : ''].filter(Boolean).join(' ');
+  const tail = [noted.length ? (noted.length > 3 ? `그 밖에 같은 표시가 있는 글이 ${noted.length - 3}개 더 있습니다.` : '') : clearLine(byState(a, 'clear').length), noted.length && a.told ? TOLD_LINE : '', noted.length ? SCOPE_LINE : ''].filter(Boolean).join(' ');
   const q = questionUrl(note.slug);
   const text = [`「${a.quote}」${marks ? ` ${marks}` : ''}`, who, '',
     ...shown.map((s, i) => `${SUP[i]} ${notedLine(s)} ${s.url}`), ...(tail ? [tail] : []), '', `질문: ${q}`, '출처: GenRank.com'].join('\n');
