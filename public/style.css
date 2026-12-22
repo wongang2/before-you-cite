@@ -225,3 +225,4 @@ html:not(.js) .answer { margin-bottom: 28px; }
   .wide .sheet { padding: 22px 28px 16px; margin-top: 0; }
   .wide .who, .wide .notes { font-size: 14.5px; }
 }
+.acts + .rest { margin: -4px 0 10px; }

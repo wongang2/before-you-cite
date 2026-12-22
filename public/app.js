@@ -314,7 +314,7 @@ async function openQuestion(slug) {
   const turn = ++going;
   let count = null;
   let late = false;
-  const say = () => { if (turn === going && late) $('wait').textContent = `${count ? `글 ${count}개를` : '글을'} 하나씩 열어 보고 있습니다.`; };
+  const say = () => { if (turn === going && late) $('wait').textContent = `${count ? `글 ${count}개를` : '글을'} 열어 보고 있습니다.`; };
   setTimeout(() => { late = true; say(); }, 3000);
   const c = await api(`/api/cites?q=${encodeURIComponent(slug)}`);
   if (turn !== going) return;

@@ -66,10 +66,11 @@ test('복사 글: 글과 서식 함께, 각주는 셋까지, 문구가 없으면
   assert.ok(text.startsWith(`「${SENT}」 ¹ ² ³\n네이버 AI 브리핑 · 측정 주 2026년 12월 20일`));
   assert.ok(text.includes(`¹ 이 답이 근거로 든 글 「글 1」에 적힌 말: "${NOTE_LINE}" https://a.example.com/1`));
   assert.ok(text.includes('그 밖에 같은 표시가 있는 글 2개') && !text.includes('a.example.com/4'));
+  assert.ok(text.includes('인용한 상품이 협찬받았다는 뜻은 아닙니다') && html.includes('인용한 상품이 협찬받았다는 뜻은 아닙니다'));
   assert.ok(text.endsWith('출처: GenRank.com'));
   assert.equal((html.match(/<li>/g) || []).length, 3);
   const none = noteFrom('q-one', reduceAnswers(result(cites.slice(0, 2))), () => null);
-  assert.match(copyOf(none, none.answers[0]).text, /글 2개를 열어 봤지만 수수료나 협찬을 밝힌 문구는 없었습니다/);
+  assert.match(copyOf(none, none.answers[0]).text, /글 2개를 열어 봤지만 수수료나 협찬을 밝힌 문구를 찾지 못했습니다/);
 });
 
 test('답이 제휴 글이라고 스스로 알렸으면 화면과 복사 글에 적고 집계에 넣는다', () => {

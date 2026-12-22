@@ -1,6 +1,6 @@
 // 각주 화면: 첫 화면(/)과 질문 쪽(/q/). 서버가 완성해 보내므로 스크립트 없이도 인용문과 각주가 읽힌다.
 import { layout, esc } from './pages.js';
-import { byState, copyOf, clearLine, restLine, questionUrl, SUP, TOLD_LINE } from './notes.js';
+import { byState, copyOf, clearLine, restLine, questionUrl, SUP, TOLD_LINE, SCOPE_LINE } from './notes.js';
 import { labelDate } from './format.js';
 
 export const notePath = (slug) => `/q/${encodeURIComponent(slug)}`;
@@ -32,6 +32,7 @@ function answerBlock(note, a, i, on) {
     ${noted.length && a.told ? `<p class="rest told">${TOLD_LINE}</p>` : ''}${restLine(a) ? `<p class="rest">${restLine(a)}</p>` : ''}
   </div>
   <p class="acts"><button type="button" class="act" data-copy="${esc(copy.text)}" data-html="${esc(copy.html)}">각주까지 복사</button><button type="button" class="act quiet" data-save="${esc(JSON.stringify(save))}">문장함에 넣기</button></p>
+  ${noted.length ? `<p class="rest">${SCOPE_LINE}</p>` : ''}
 </article>`;
 }
 
