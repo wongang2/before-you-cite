@@ -1,5 +1,7 @@
 # 구조
 
+`public/notes/`, `public/og/`, `public/glyphs/`는 스크립트로 만든 파일이라 코드 비교 화면에서 접혀 보입니다(`.gitattributes`).
+
 **각주**
 - `src/disclosure.js` 글 본문에서 수수료·협찬 문구 찾기, 열어도 되는 주소 가리기(순수 함수)
 - `src/notes.js` 답 줄이기, 인용문 고르기, 글 상태 네 가지, 복사할 글, 집계(순수 함수)

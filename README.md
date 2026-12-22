@@ -165,7 +165,7 @@ GenRank.com 자료에는 답이 근거로 든 글의 주소까지만 있습니�
 
 ## English
 
-> Before You Cite adds footnotes to quotes from AI answers. When an AI recommends a product, the articles it relied on often carry a disclosure such as "I earn a commission". Most answers leave that line out. This tool opens the cited articles, finds the sentence the author wrote, and copies it together with the quote. AI answers and citations: GenRank.com.
+> Before You Cite adds footnotes to quotes from AI answers. In our random sample, 286 of 701 AI product answers cited at least one article that carries a disclosure such as "I earn a commission", and only 22 of those answers said so. This tool opens the cited articles, finds the sentence the author wrote, and copies it together with the quote. AI answers and citations: GenRank.com.
 
 ## 써 보는 순서
 
