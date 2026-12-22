@@ -1,6 +1,7 @@
 // 서버가 만드는 화면. 검색엔진과 처음 온 사람이 첫 HTML 에서 바로 결과를 읽는다. 스크립트가 꺼져도 내용은 그대로다.
-import { changesOf, runsOf, recordOf, sentenceStatus, surveyOf, pickHero, methodChangesOf } from './timeline.js';
+import { changesOf, runsOf, recordOf, sentenceStatus, surveyOf, pickHero, methodChangesOf, gapSurvey, closeAt, CLOSE } from './timeline.js';
 import { allTimelines, timelineFrom } from './ledger.js';
+import { embedHtml } from './live.js';
 import { categoryUrl, entityUrl, SOURCE_LINE } from './judge.js';
 import { labelDate, shortDate, shortDateDow, dotDate, topic, josa, koNum, addDays } from './format.js';
 
@@ -10,7 +11,7 @@ const ext = (href, text, cls = '') => `<a href="${esc(href)}" target="_blank" re
 export const catPath = (key) => `/c/${encodeURIComponent(key)}`;
 export const sentencePath = (key, id, d) => `/s/${encodeURIComponent(key)}/${encodeURIComponent(id)}${d ? `?d=${d}` : ''}`;
 
-export function layout({ title, description, path, og = '/og/default.jpg', body, head = '', noindex = false }) {
+export function layout({ title, description, path, og = '/og/default.jpg', body, head = '', noindex = false, wide = false }) {
   return `<!doctype html>
 <html lang="ko">
 <head>
@@ -36,8 +37,8 @@ ${noindex ? '<meta name="robots" content="noindex">\n' : ''}<meta property="og:t
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Nanum+Pen+Script&display=swap">
 <link rel="stylesheet" href="/style.css">
 ${head}</head>
-<body>
-<header class="mast"><a href="/" class="name">인용 전에</a><nav aria-label="쪽"><a href="/#mine">내 문장함</a><a href="/c/">분야</a><a href="/method">세는 법</a></nav></header>
+<body${wide ? ' class="wide"' : ''}>
+<header class="mast"><a href="/" class="name">인용 전에</a><nav aria-label="쪽"><a href="/#paste">붙이기</a><a href="/#mine">문장함</a><a href="/c/">분야</a><a href="/method">세는 법</a></nav></header>
 <main>
 ${body}
 </main>
@@ -53,7 +54,7 @@ ${body}
 const mark = (w, i, tl) => i > 0 && tl.weeks[i - 1].methodology_version !== w.methodology_version;
 
 /** 에디션 띠: 칸마다 그 에디션에 문장이 맞았는지. 누르거나 끌면 아래 한 줄이 바뀐다 */
-export function strip(tl, entity, sel) {
+export function strip(tl, entity, sel, { live = false } = {}) {
   const n = tl.weeks.length;
   const cells = tl.weeks.map((w, i) => {
     const h = tl.holders[i];
@@ -62,9 +63,9 @@ export function strip(tl, entity, sel) {
     return `<button type="button" class="${!h ? 'none' : ok ? 'ok' : 'no'}${mark(w, i, tl) ? ' mc' : ''}" data-i="${i}" aria-pressed="${i === sel}" aria-label="${shortDate(w.week_start)} 에디션, ${esc(say)}${mark(w, i, tl) ? ', 계산 방법이 바뀐 에디션' : ''}"><i></i><span>${dotDate(w.week_start)}</span></button>`;
   }).join('');
   const data = { name: entity.name, id: entity.id, cat: tl.category.name, weeks: tl.weeks.map((w, i) => [shortDateDow(w.week_start), tl.holders[i] ? tl.holders[i].name : null, !!(tl.holders[i] && tl.holders[i].id === entity.id), mark(w, i, tl) ? w.methodology_version : null]) };
-  return `<div class="strip" data-tl="${esc(JSON.stringify(data))}">
+  return `<div class="strip"${live ? ' data-live="letter"' : ''} data-tl="${esc(JSON.stringify(data))}">
   <div class="cells" style="--n:${n}" role="group" aria-label="에디션마다의 1위">${cells}</div>
-  <p class="at" aria-live="polite">${atLine(data, sel)}</p>
+  ${live ? '' : `<p class="at" aria-live="polite">${atLine(data, sel)}</p>`}
   <p class="key"><span class="k ok"></span>문장이 맞는 에디션 <span class="k no"></span>다른 이름이 1위 ${methodChangesOf(tl) ? '<span class="k mc"></span>계산 방법이 바뀐 에디션' : ''}</p>
 </div>`;
 }
@@ -79,6 +80,14 @@ export function atLine(d, i) {
     : `<b>${esc(date)}</b> ${esc(d.cat)} 1위 <del>${esc(d.name)}</del> <ins>${esc(holder)}</ins>${tail}`;
 }
 
+/** 견본 글 속의 문장. 화면 스크립트(app.js)의 같은 함수와 꼴을 맞춘다. 쓴 날은 첫 에디션이다 */
+export function liveLine(d, i) {
+  const [date, holder, ok] = d.weeks[i];
+  const body = ok || !holder ? esc(d.name) : `<del>${esc(d.name)}</del> <ins>${esc(holder)}</ins>`;
+  const say = !holder ? `${date} 에디션은 기록이 없습니다` : i === 0 ? '글을 올린 날' : ok ? `${date}에 열면 그대로` : `${date}에 열면 고쳐져 있음`;
+  return `<p class="live">「${esc(d.cat)} 1위 ${body}」</p><p class="when">${esc(say)} · ${SOURCE_LINE}</p>`;
+}
+
 /** 지금 쓸 수 있는 문장과 복사 단추 */
 function usable(tl, holder, page) {
   const s = `${topic(holder.name)} ${tl.category.name} GenRank.com 1위(${labelDate(tl.week_start)} 에디션)`;
@@ -87,7 +96,7 @@ function usable(tl, holder, page) {
   return `<div class="use">
   <h2>지금 맞는 문장</h2>
   <p class="good">「${esc(s)}」</p>
-  <p class="acts"><button type="button" class="act" data-copy="${esc(copy)}">출처 붙여 복사</button><button type="button" class="act quiet" data-save="${esc(JSON.stringify({ k: tl.category.key, c: tl.category.name, i: holder.id, n: holder.name, d: tl.week_start }))}">내 문장함에 넣기</button></p>
+  <p class="acts"><button type="button" class="act" data-copy="${esc(copy)}">출처 붙여 복사</button><button type="button" class="act quiet" data-copy="${esc(embedHtml(ORIGIN, tl, holder, tl.week_start))}">글에 붙일 HTML 복사</button><button type="button" class="act quiet" data-save="${esc(JSON.stringify({ k: tl.category.key, c: tl.category.name, i: holder.id, n: holder.name, d: tl.week_start }))}">내 문장함에 넣기</button></p>
   <p class="links">원문: ${ext(categoryUrl(tl.category.key), `GenRank.com ${tl.category.name}`)} · ${ext(entityUrl(holder.slug), `GenRank.com ${holder.name}`)}</p>
   <p class="next">${shortDateDow(addDays(tl.week_start, 7))} 에디션이 나오면 다시 맞춰 봅니다.</p>
 </div>`;
@@ -114,52 +123,79 @@ export function homePage(doc) {
   const first = doc.weeks[0].week_start;
   const nEd = doc.weeks.length;
   const fresh = list.map((tl) => ({ tl, c: changesOf(tl).find((x) => x.week === week) })).filter((x) => x.c);
-  const steady = list.filter((tl) => tl.holders.every(Boolean) && !changesOf(tl).length);
   const holder = h.tl.holders[h.tl.holders.length - 1];
   const cat = h.tl.category.name;
   // 문장이 틀렸던 마지막 에디션을 골라 첫 화면에서 바로 빨간 줄을 보인다
   const wrong = h.tl.holders.map((x) => x && x.id !== holder.id).lastIndexOf(true);
-  const seq = runsOf(h.tl).map((r) => (r.holder.id === holder.id ? esc(r.holder.name) : `<b>${esc(r.holder.name)}</b>`)).join(' <i>→</i> ');
   const times = koNum(h.changes);
-  const title = `인용 전에: ${josa(holder.name, '은', '는')} 내내 AI 추천 ${cat} 1위였을까`;
-  const desc = `GenRank.com ${sv.ends.all}개 분야의 ${shortDate(first)} 1위를 ${shortDate(week)}에 다시 봤더니 ${sv.ends.same}개만 그대로였습니다. AI 추천 순위를 인용하는 문장을 보내기 전에 맞춰 보고, 보낸 뒤에도 매주 다시 봅니다.`;
-  const body = `<section class="proof">
-  <p class="what">AI 추천 순위를 인용하는 문장, 보내기 전에 맞춰 보고 보낸 뒤에도 매주 다시 봅니다.</p>
-  <h1 class="q">「${esc(topic(holder.name))} ${shortDate(first).replace(' ', '&nbsp;')}부터 <span class="cut">내내<span class="vh"> → </span><span class="over">${times} 번 바뀜</span></span> AI&nbsp;추천 ${esc(cat)} 1위」</h1>
-  ${h.returned
-    ? `<p class="say">${shortDate(first)}에도 ${shortDate(week)}에도 1위는 ${esc(josa(holder.name, '이었', '였'))}습니다. <strong>그사이 1위는 ${times} 번 바뀌었습니다.</strong></p>`
-    : `<p class="say">지금 1위는 ${esc(holder.name)}입니다. <strong>${shortDate(first)}부터 1위는 ${times} 번 바뀌었습니다.</strong></p>`}
-  <p class="seq">${seq}</p>
-  ${strip(h.tl, holder, wrong)}
-  ${usable(h.tl, holder, sentencePath(h.tl.category.key, holder.id, week))}
+  const demo = { name: holder.name, cat, weeks: h.tl.weeks.map((w, i) => [shortDate(w.week_start), h.tl.holders[i]?.name || null, h.tl.holders[i]?.id === holder.id]) };
+  // 첫 에디션에 날짜 없이 쓴 「1위」 문장이 에디션마다 그날의 1위와 달라졌는지
+  const sheet = list.filter((tl) => tl.holders[0]);
+  const off = doc.weeks.map((_, i) => sheet.filter((tl) => tl.holders[i] && tl.holders[i].id !== tl.holders[0].id).length);
+  const firstMethod = doc.weeks[1] && doc.weeks[0].methodology_version !== doc.weeks[1].methodology_version;
+  const last = nEd - 1;
+  const watch = closeAt(list, last);
+  const near = gapSurvey(list, 0, CLOSE);
+  const far = gapSurvey(list, CLOSE, 101);
+  const before = closeAt(list, last - 1);
+  const fell = before.filter((tl) => tl.holders[last] && tl.holders[last].id !== tl.holders[last - 1].id).length;
+  const opts = [...list].filter((tl) => tl.holders[nEd - 1]).sort((a, b) => a.category.name.localeCompare(b.category.name, 'ko'));
+  const picks = Object.fromEntries(opts.map((tl) => { const e = tl.holders[nEd - 1]; return [tl.category.key, { c: tl.category.name, n: e.name, i: e.id, h: embedHtml(ORIGIN, tl, e, week) }]; }));
+  const title = '인용 전에: 보낸 글 속 AI 추천 1위가 스스로 고쳐집니다';
+  const desc = `글에 한 번 붙이면 독자가 열 때마다 최신 GenRank.com 순위로 다시 그려지는 「AI 추천 1위」 문장. ${shortDate(first)}의 1위 ${sheet.length}개 가운데 ${off[nEd - 1]}개는 ${shortDate(week)}에 다른 이름이었습니다.`;
+  const body = `<section class="hero">
+  <div class="lead">
+    <p class="what">매주 뉴스레터에 AI 추천 순위를 인용하는 편집자가 씁니다</p>
+    <h1>보낸 글 속 AI&nbsp;추천 1위가 스스로 고쳐집니다</h1>
+    <p class="say">${h.returned ? `${shortDate(first)}에도 ${shortDate(week)}에도 1위는 ${esc(josa(holder.name, '이었', '였'))}습니다. ` : ''}<strong>그사이 ${esc(cat)} 1위는 ${times} 번 바뀌었습니다.</strong></p>
+    <p class="acts"><a class="act" href="#paste">내 글에 붙이기</a></p>
+  </div>
+  <div class="scene">
+    <div class="letter" aria-live="polite"><p class="from">${shortDate(first)}에 올린 글 <span>견본</span></p>
+      <p class="para">이사를 앞두고 ${esc(josa(cat, '을', '를'))} 알아보는 분이라면 참고하세요.</p>
+      <div id="letter">${liveLine(demo, wrong)}</div></div>
+    <p class="open">독자가 글을 연 날을 눌러 보세요</p>
+    ${strip(h.tl, holder, wrong, { live: true })}
+    <p class="links">원문: ${ext(categoryUrl(h.tl.category.key), `GenRank.com ${cat}`)} · ${ext(entityUrl(holder.slug), `GenRank.com ${holder.name}`)}</p>
+  </div>
 </section>
-${inputBlock()}
+<section class="paste" id="paste">
+  <h2><label for="pick">어느 1위를 붙일까요</label></h2>
+  <select id="pick" data-picks="${esc(JSON.stringify(picks))}">${opts.map((tl) => `<option value="${esc(tl.category.key)}"${tl.category.key === h.tl.category.key ? ' selected' : ''}>${esc(tl.category.name)}</option>`).join('')}</select>
+  <div id="picked"><p class="live">「${esc(cat)} 1위 ${esc(holder.name)}」</p><p class="when">${shortDate(week)} 에디션 · ${SOURCE_LINE}</p></div>
+  <p class="acts"><button type="button" class="act" id="copyembed" data-copy="${esc(picks[h.tl.category.key]?.h || '')}">붙일 HTML 복사</button><button type="button" class="act quiet" id="saveembed" data-save="${esc(JSON.stringify({ k: h.tl.category.key, c: cat, i: holder.id, n: holder.name, d: week }))}">문장함에 넣기</button></p>
+  <p class="basis">뉴스레터나 블로그 편집기의 HTML 칸에 붙입니다. 새 에디션이 나온 뒤 열면 글을 고치지 않아도 문장이 바뀌어 있습니다. 그림을 막거나 미리 저장하는 메일 앱에서는 날짜가 든 문장이 대신 보이거나 예전 그림이 남을 수 있습니다. 누가 열었는지는 저장하지 않습니다. <a href="/example">붙인 글 견본</a></p>
+</section>
+${watch.length ? `<section class="watch">
+  <h2>근소한 1위는 ${near.all}번 중 ${near.changed}번, 바로 다음 에디션에 바뀌었습니다</h2>
+  <p>2위와 점수 차가 ${CLOSE}% 안쪽이던 1위를 센 숫자입니다. 차이가 그보다 컸던 1위는 ${far.all}번 중 ${far.changed}번 바뀌었습니다. 지금은 ${watch.length}곳이 근소합니다.${before.length ? ` 지난 에디션의 근소한 1위 ${before.length}곳 가운데 ${fell}곳이 이번에 바뀌었습니다.` : ''}</p>
+  <ul class="struck">${watch.slice(0, 6).map((tl) => { const x = tl.holders[last]; return `<li><a href="${catPath(tl.category.key)}"><span class="cat">${esc(tl.category.name)} 1위</span> ${esc(x.name)} <small>2위 ${esc(x.second)}와 ${x.gap.toFixed(1)}% 차이</small></a></li>`; }).join('')}</ul>
+  <p class="basis">${shortDateDow(addDays(week, 7))} 에디션에서 다시 셉니다. 지난 기록을 센 것이고 다음 1위를 맞히는 예측이 아닙니다. <a href="/method#close">세는 법</a></p>
+</section>
+` : ''}<section class="mine" id="mine">
+  <h2>고칠 문장이 생기면 일요일에 알려 드립니다</h2>
+  <p class="cal"><a class="act" id="cal" href="webcal://before-you-cite.pages.dev/calendar.ics">달력에서 매주 받기</a></p>
+  <div id="box"><p>문장함에 넣은 문장을 새 에디션마다 다시 맞춰 봅니다. 문장은 이 기기에 저장합니다.</p></div>
+  <p class="basis">가입하지 않아도 됩니다. 문장함의 분야와 이름은 달력 구독 주소에 담겨 전달되고 서버에 저장하지 않습니다.</p>
+</section>
 <section class="found">
-  <h2>${shortDate(first)}의 1위 ${sv.ends.all}개를 ${shortDate(week)}에 다시 봤습니다. <strong>${sv.ends.same}개만 그대로였습니다.</strong></h2>
-  <p class="ones" aria-label="분야 ${sv.ends.all}곳, 빨간 줄은 1위가 달라진 곳">${list.map((tl) => {
-    const a = tl.holders[0]; const b = tl.holders[tl.holders.length - 1];
-    const ok = a && b && a.id === b.id;
-    return `<a href="${catPath(tl.category.key)}" class="${ok ? 'ok' : 'no'}" title="${esc(tl.category.name)}: ${esc(a?.name || '기록 없음')}${ok ? ' 그대로' : ` → ${esc(b?.name || '기록 없음')}`}"><span class="vh">${esc(tl.category.name)}</span>1</a>`;
+  <h2>${shortDate(first)}의 1위 ${sheet.length}개 중 <span id="offn">${off[nEd - 1]}개</span>가 <span id="offd">${shortDate(week)}</span>에는 다른 이름입니다</h2>
+  <p class="scrub"><label for="when">에디션을 넘겨 보세요</label><input id="when" type="range" min="0" max="${nEd - 1}" value="${nEd - 1}" step="1" data-off="${esc(JSON.stringify(doc.weeks.map((w, i) => [shortDate(w.week_start), off[i]])))}"></p>
+  <p class="ones" aria-label="분야 ${sheet.length}곳, 빨간 줄은 1위가 달라진 곳">${sheet.map((tl) => {
+    const a = tl.holders[0]; const b = tl.holders[nEd - 1];
+    const bits = tl.holders.map((x) => (x && x.id !== a.id ? '1' : '0')).join('');
+    const ok = bits[nEd - 1] === '0';
+    return `<a href="${catPath(tl.category.key)}" class="${ok ? 'ok' : 'no'}" data-b="${bits}" title="${esc(tl.category.name)}: ${esc(a.name)}${ok ? ' 그대로' : ` → ${esc(b?.name || '기록 없음')}`}"><span class="vh">${esc(tl.category.name)}</span>1</a>`;
   }).join('')}</p>
-  <p>숫자 하나가 분야 하나입니다. 누르면 그 분야의 1위 기록이 열립니다. 그대로인 ${sv.ends.same}개 가운데 ${sv.ends.returned}개는 중간에 바뀌었다가 돌아온 1위입니다. AI 답변은 매주 달라지고 GenRank.com은 그것을 매주 다시 잽니다. 그래서 인용하는 문장에는 에디션 날짜가 있어야 합니다.</p>
+  <p>숫자 하나가 분야 하나입니다. 달라진 분야는 한 에디션 뒤에 이미 ${off[1]}개였습니다.${firstMethod ? ` 그 에디션에 GenRank.com의 계산 방법도 ${esc(doc.weeks[0].methodology_version)}에서 ${esc(doc.weeks[1].methodology_version)}(으)로 바뀌었으므로, 모두 AI 답변이 달라진 탓이라고 볼 수는 없습니다.` : ''} 마지막에 그대로인 ${sv.ends.same}개 가운데 ${sv.ends.returned}개는 중간에 바뀌었다가 돌아왔습니다.</p>
   <p class="basis">${labelDate(first)}~${labelDate(week)} ${nEd}개 에디션에서 ${sv.total}개 분야의 1위를 직접 셌습니다. <a href="/method">고른 기준과 세는 법</a></p>
 </section>
+${inputBlock()}
 <section class="fresh">
   <h2>${shortDate(week)} 에디션에 1위가 바뀐 ${fresh.length}곳</h2>
   ${fresh.length ? `<ul class="struck">${fresh.map((x) => struck(x.c, x.tl.category.name, x.tl.category.key)).join('')}</ul>` : '<p>이번 에디션에는 바뀐 곳이 없습니다.</p>'}
-  <p class="basis">지난 에디션을 보고 쓴 문장이라면 날짜를 넣거나 고쳐야 합니다. 이 목록은 새 에디션이 나올 때마다 바뀝니다.</p>
-</section>
-<section class="steady">
-  <h2>${nEd}번 내내 1위를 지킨 이름</h2>
-  <p>${steady.slice(0, 12).map((tl) => `<a href="${catPath(tl.category.key)}">${esc(tl.category.name)} ${esc(tl.holders[0].name)}</a>`).join(', ')} 등 ${steady.length}곳입니다.</p>
-</section>
-<section class="mine" id="mine">
-  <h2>내 문장함</h2>
-  <div id="box"><p>보낸 문장을 넣어 두면 다시 열 때마다 최신 에디션과 맞춰 봅니다. 가입하지 않아도 되고, 문장은 이 기기에 저장합니다.</p></div>
-  <p class="cal"><a class="act quiet" id="cal" href="webcal://before-you-cite.pages.dev/calendar.ics">달력에서 매주 받아 보기</a></p>
-  <p class="basis">달력 앱이 구독하는 주소입니다. 에디션이 나오는 일요일마다 1위가 바뀐 분야와 문장함에서 고칠 문장이 일정에 나옵니다. 문장함의 분야와 이름은 구독 주소에 담겨 전달되고 서버에 저장하지 않습니다.</p>
 </section>`;
-  return layout({ title, description: desc, path: '/', body });
+  return layout({ title, description: desc, path: '/', body, wide: true });
 }
 
 export function categoryPage(tl, { og } = {}) {
@@ -181,7 +217,7 @@ export function categoryPage(tl, { og } = {}) {
   const body = `<section class="proof sub">
   <p class="what"><a href="/c/">분야</a> / ${esc(cat)}</p>
   <h1${holder ? ' class="q"' : ''}>${holder ? `「${esc(cat)} 1위 ${esc(holder.name)}」` : `${esc(cat)}`}</h1>
-  <p class="say">${holder ? `지금 맞는 문장입니다. ${rec.streak >= 2 ? `${shortDate(rec.since)} 에디션부터 ${rec.streak}회 연속이고, ` : ''}` : ''}<strong>${shortDate(first)}부터 1위는 ${head}.</strong></p>
+  <p class="say">${holder ? `지금 맞는 문장입니다. ${rec.streak >= 2 ? `${shortDate(rec.since)} 에디션부터 ${rec.streak}회 연속이고, ` : ''}` : ''}<strong>${shortDate(first)}부터 1위는 ${head}.</strong>${holder && holder.gap < CLOSE ? ` 2위 ${esc(holder.second)}와는 ${holder.gap.toFixed(1)}% 차이인 근소한 1위입니다.` : ''}</p>
   ${holder ? strip(tl, holder, wrong >= 0 ? wrong : n - 1) : ''}
   ${holder ? usable(tl, holder, sentencePath(tl.category.key, holder.id, tl.week_start)) : ''}
 </section>
@@ -267,6 +303,10 @@ export function methodPage(doc) {
     <li>첫 에디션과 마지막 에디션의 1위가 같음: ${s.ends.all}곳 중 ${s.ends.same}곳. 이 가운데 ${s.ends.returned}곳은 중간에 바뀌었다가 돌아왔고, ${s.never}곳은 한 번도 안 바뀌었습니다.</li>
   </ul>
   <p>GenRank.com이 서로 다른 항목으로 집계하는 이름은 다른 이름으로 셌습니다.</p>
+  <h2 id="close">근소한 1위</h2>
+  <p>한 분야, 한 에디션 안에서 1위와 2위의 GenRank 점수 차가 1위 점수의 몇 %인지 보고, 바로 다음 에디션에 1위 이름이 바뀌었는지 셌습니다. ${CLOSE}%라는 선은 우리가 정했습니다. 그래서 다른 선으로 자른 숫자도 함께 적습니다.</p>
+  <ul>${[[0, 5], [5, 10], [10, 20], [20, 101]].map(([a, b]) => { const x = gapSurvey(list, a, b); const y = gapSurvey(list, a, b, true); return `<li>${b > 100 ? `${a}% 이상` : `${a}% 이상 ${b}% 미만`}: ${x.all}번 중 ${x.changed}번 바뀜(${pct(x.changed, x.all)}). 계산 방법이 그대로인 자리만 보면 ${y.all}번 중 ${y.changed}번(${pct(y.changed, y.all)})</li>`; }).join('')}</ul>
+  <p>지난 기록을 센 숫자이고, 다음 에디션의 1위를 맞히는 확률이 아닙니다.</p>
   <h2>계산 방법이 바뀐 에디션</h2>
   <p>GenRank.com은 순위를 계산하는 방법에 버전을 붙여 공개합니다. 버전이 바뀐 에디션에서는 ${s.method.steps}번 중 ${s.method.changed}번(${pct(s.method.changed, s.method.steps)}), 그대로인 에디션에서는 ${s.noMethod.steps}번 중 ${s.noMethod.changed}번(${pct(s.noMethod.changed, s.noMethod.steps)}) 1위가 바뀌었습니다. 이 두 숫자만으로 1위가 바뀐 이유를 가를 수는 없습니다. 그래서 띠에 버전이 바뀐 에디션을 점으로 표시합니다. ${ext('https://www.genrank.com/methodology', 'GenRank.com 방법론')}</p>
   <h2>문장을 판정하는 규칙</h2>
@@ -289,7 +329,7 @@ export function notFoundPage(msg = '이 주소에는 적어 둔 기록이 없습
 
 export function sitemap(doc) {
   const d = doc.weeks[doc.weeks.length - 1].week_start;
-  const urls = ['/', '/c/', '/method', ...Object.keys(doc.cats).map(catPath)];
+  const urls = ['/', '/example', '/c/', '/method', ...Object.keys(doc.cats).map(catPath)];
   for (const key of Object.keys(doc.cats)) {
     const tl = timelineFrom(doc, key);
     const seen = new Set();

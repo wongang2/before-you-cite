@@ -5,6 +5,8 @@ import { check, categoryNames, listCategories, searchNamesInCategory, loadCatego
 import { loadLedger, timelineFrom } from './ledger.js';
 import { TRACKED } from './tracked.js';
 import { homePage, categoryPage, sentencePage, indexPage, methodPage, notFoundPage, sitemap, layout, inputBlock, ORIGIN } from './pages.js';
+import { liveState, liveSvg } from './live.js';
+import { livePng, parseAtlas } from './png.js';
 import { calendar, parseSaved } from './ics.js';
 import { sentenceStatus } from './timeline.js';
 import { messageForBusy, messageForCode } from './messages.js';
@@ -65,6 +67,28 @@ export async function handleApi(request, env, deps = {}) {
 
 const HTML = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300' };
 const html = (body, status = 200) => new Response(body, { status, headers: status === 200 ? HTML : { ...HTML, 'cache-control': 'no-store' } });
+// 살아 있는 문장 그림은 다른 사이트의 글과 메일에 붙는다. 짧게만 저장해 새 에디션이 그날 안에 보이게 한다
+const LIVE = { 'cache-control': 'public, max-age=600', 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff' };
+let atlas = null;
+/** PNG 에 찍을 글자 모음(정적 파일). 서버 하나가 한 번만 읽는다 */
+async function glyphs(env, request) {
+  if (!atlas) {
+    const r = await env.ASSETS.fetch(new Request(new URL('/glyphs/atlas.bin', request.url)));
+    if (!r.ok) throw new Error('glyphs');
+    atlas = parseAtlas(await r.arrayBuffer());
+  }
+  return atlas;
+}
+/** 같은 그림을 다시 그리지 않는다. 저장 열쇠에 에디션을 넣어 새 에디션이 나오면 새로 그린다 */
+async function pngOf(s, env, request, url) {
+  const store = globalThis.caches?.default;
+  const key = new Request(`${url.origin}${url.pathname}?c=${s.citedWeek}&w=${s.week}&n=${encodeURIComponent(s.now || '')}`);
+  const hit = store && await store.match(key).catch(() => null);
+  if (hit) return hit;
+  const res = new Response(await livePng(s, await glyphs(env, request)), { headers: { ...LIVE, 'content-type': 'image/png' } });
+  if (store) await store.put(key, res.clone()).catch(() => {});
+  return res;
+}
 const TRACKED_SET = new Set(TRACKED);
 const ogOf = (key) => (TRACKED_SET.has(key) ? `/og/${key}.jpg` : '/og/default.jpg');
 
@@ -86,7 +110,7 @@ export async function handlePage(request, env, deps = {}) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return null;
   const url = new URL(request.url);
   const path = url.pathname;
-  const m = /^\/(?:$|c\/?$|method\/?$|sitemap\.xml$|calendar\.ics$|robots\.txt$|c\/([^/]{1,120})\/?$|s\/([^/]{1,120})\/([^/]{1,80})\/?$)/.exec(path);
+  const m = /^\/(?:$|c\/?$|method\/?$|sitemap\.xml$|calendar\.ics$|robots\.txt$|c\/([^/]{1,120})\/?$|s\/([^/]{1,120})\/([^/]{1,80})\/?$|live\/([^/]{1,120})\/([^/]{1,80})\.(svg|png)$)/.exec(path);
   if (!m) return null;
   if (path === '/robots.txt') return new Response(`User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${ORIGIN}/sitemap.xml\n`, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
   const get = deps.get || makeGetter(env);
@@ -99,11 +123,16 @@ export async function handlePage(request, env, deps = {}) {
   if (path === '/sitemap.xml') return new Response(sitemap(doc), { headers: { 'content-type': 'application/xml; charset=utf-8' } });
   if (path === '/calendar.ics') return new Response(calendar(doc, parseSaved(url.searchParams.getAll('s'), doc), now), { headers: { 'content-type': 'text/calendar; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
   try {
-    const key = decode(m[1] || m[2]);
+    const key = decode(m[1] || m[2] || m[4]);
     const tl = key ? await timelineOf(doc, get, key) : null;
     if (!tl) return html(notFoundPage(), 404);
     if (m[1]) return html(categoryPage(tl, { og: ogOf(key) }));
     const d = url.searchParams.get('d');
+    if (m[4]) {
+      const s = liveState(tl, decode(m[5]), /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d : undefined);
+      if (s && m[6] === 'png') return pngOf(s, env, request, url);
+      return s ? new Response(liveSvg(s), { headers: { ...LIVE, 'content-type': 'image/svg+xml; charset=utf-8', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'" } }) : html(notFoundPage(`${tl.category.name} 1위 기록에 그 이름이 없습니다.`), 404);
+    }
     const page = sentencePage(tl, decode(m[3]), /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d : undefined, { og: ogOf(key) });
     return page ? html(page) : html(notFoundPage(`${tl.category.name} 1위 기록에 그 이름이 없습니다.`), 404);
   } catch (e) {

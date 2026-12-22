@@ -1,0 +1,3 @@
+atlas.bin 은 나눔명조 ExtraBold, 나눔고딕 글꼴의 글자 일부를 화소로 옮긴 것입니다(scripts/build-glyphs.py).
+Copyright (c) 2010, NAVER Corporation (https://www.navercorp.com/), with Reserved Font Name Nanum.
+SIL Open Font License, Version 1.1: https://openfontlicense.org

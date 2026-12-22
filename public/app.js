@@ -18,25 +18,42 @@ function atLine(d, i) { // src/pages.js 의 atLine 과 같은 꼴
     ? `<b>${esc(date)}</b> ${esc(d.cat)} 1위 <em>${esc(d.name)}</em>${tail}`
     : `<b>${esc(date)}</b> ${esc(d.cat)} 1위 <del>${esc(d.name)}</del> <ins>${esc(holder)}</ins>${tail}`;
 }
+function liveLine(d, i) { // src/pages.js 의 liveLine 과 같은 꼴
+  const [long, holder, ok] = d.weeks[i];
+  const date = long.replace(/\(.\)$/, '');
+  const body = ok || !holder ? esc(d.name) : `<del>${esc(d.name)}</del> <ins>${esc(holder)}</ins>`;
+  const say = !holder ? `${date} 에디션은 기록이 없습니다` : i === 0 ? '글을 올린 날' : ok ? `${date}에 열면 그대로` : `${date}에 열면 고쳐져 있음`;
+  return `<p class="live">「${esc(d.cat)} 1위 ${body}」</p><p class="when">${esc(say)} · 출처: GenRank.com</p>`;
+}
 function wireStrip(el) {
   const d = JSON.parse(el.dataset.tl);
   const cells = [...el.querySelectorAll('.cells button')];
-  const at = el.querySelector('.at');
+  const letter = el.dataset.live ? $(el.dataset.live) : null;
+  const at = letter || el.querySelector('.at');
+  let play = null;
   let cur = cells.findIndex((b) => b.getAttribute('aria-pressed') === 'true');
   const pick = (i) => {
     if (i < 0 || i >= cells.length || i === cur) return;
     cells[cur]?.setAttribute('aria-pressed', 'false');
     cells[i].setAttribute('aria-pressed', 'true');
     cur = i;
-    at.innerHTML = atLine(d, i);
+    at.innerHTML = letter ? liveLine(d, i) : atLine(d, i);
   };
+  // 견본 글은 처음 한 번 저절로 넘어간다: 올린 날부터 빨간 줄이 있는 에디션까지. 손대거나 움직임 줄이기면 멈춘다
+  if (letter && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const end = cur; let i = 0;
+    pick(0);
+    play = setInterval(() => { if (++i > end) { clearInterval(play); return; } pick(i); }, 900);
+  }
+  const stop = () => clearInterval(play);
+  el.addEventListener('pointerdown', stop); el.addEventListener('keydown', stop);
   const box = el.querySelector('.cells');
   const from = (e) => { const r = box.getBoundingClientRect(); return Math.min(cells.length - 1, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * cells.length))); };
   let down = false;
   box.addEventListener('pointerdown', (e) => { down = true; pick(from(e)); });
   window.addEventListener('pointerup', () => { down = false; });
   window.addEventListener('pointercancel', () => { down = false; });
-  box.addEventListener('pointermove', (e) => { if (down || e.pointerType === 'mouse') pick(from(e)); });
+  box.addEventListener('pointermove', (e) => { if (down || (!letter && e.pointerType === 'mouse')) pick(from(e)); });
   box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) pick(cells.indexOf(b)); });
   box.addEventListener('keydown', (e) => {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
@@ -44,6 +61,29 @@ function wireStrip(el) {
   });
 }
 document.querySelectorAll('.strip').forEach(wireStrip);
+
+// ---- 붙일 분야 고르기, 90개 문장 넘겨 보기 ----
+if ($('pick')) {
+  const picks = JSON.parse($('pick').dataset.picks);
+  const week = JSON.parse($('saveembed').dataset.save).d;
+  $('pick').addEventListener('change', () => {
+    const k = $('pick').value; const x = picks[k];
+    $('picked').firstElementChild.textContent = `「${x.c} 1위 ${x.n}」`;
+    $('copyembed').dataset.copy = x.h; $('copyembed').textContent = '붙일 HTML 복사';
+    $('saveembed').dataset.save = JSON.stringify({ k, c: x.c, i: x.i, n: x.n, d: week }); $('saveembed').textContent = '문장함에 넣기';
+    document.querySelector('#paste .copied')?.remove();
+  });
+}
+if ($('when')) {
+  const off = JSON.parse($('when').dataset.off);
+  const cells = [...document.querySelectorAll('.ones a')];
+  $('when').addEventListener('input', () => {
+    const i = Number($('when').value);
+    $('offd').textContent = off[i][0]; $('offn').textContent = `${off[i][1]}개`;
+    $('when').setAttribute('aria-valuetext', `${off[i][0]}, ${off[i][1]}개`);
+    cells.forEach((c) => { c.className = c.dataset.b[i] === '1' ? 'no' : 'ok'; });
+  });
+}
 
 // ---- 복사와 문장함 ----
 async function copyText(text) {
@@ -96,7 +136,7 @@ async function drawBox() {
   const q = all.map((x) => `s=${encodeURIComponent(idOf(x))}`).join('&');
   const cal = $('cal');
   if (cal) cal.href = `webcal://${location.host}/calendar.ics${q ? `?${all.slice(0, 10).map((x) => `s=${encodeURIComponent(idOf(x))}`).join('&')}` : ''}`;
-  if (!all.length) { el.innerHTML = '<p>보낸 문장을 넣어 두면 다시 열 때마다 최신 에디션과 맞춰 봅니다. 가입하지 않아도 되고, 문장은 이 기기에 저장합니다.</p>'; return; }
+  if (!all.length) { el.innerHTML = '<p>문장함에 넣은 문장을 새 에디션마다 다시 맞춰 봅니다. 문장은 이 기기에 저장합니다.</p>'; return; }
   const row = (x, note) => `<li><a href="${linkOf(x)}">「${esc(x.c)} 1위 ${esc(x.n)}」${note}</a><button type="button" data-rm="${esc(idOf(x))}">빼기</button></li>`;
   el.innerHTML = `<ul>${all.map((x) => row(x, '<span>맞춰 보는 중</span>')).join('')}</ul>`;
   const r = await api(`/api/saved?${q}`);
@@ -176,7 +216,10 @@ async function run(body) {
   lastText = body.text || lastText;
   again = () => run(body);
   out.innerHTML = '<p class="note">GenRank.com 숫자와 맞춰 보는 중입니다.</p>';
-  render(await api('/api/check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }));
+  const slow = setTimeout(() => { out.innerHTML = '<p class="note">응답이 늦어지고 있습니다. 처음 찾는 이름은 몇 초 걸립니다. 이 화면을 그대로 두세요.</p>'; }, 2500);
+  const data = await api('/api/check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  clearTimeout(slow);
+  render(data);
 }
 if ($('go')) {
   const go = () => { const text = $('text').value.trim(); if (!text) { $('text').focus(); return; } lastText = text; run({ text }); };

@@ -1,10 +1,10 @@
 // 매주 다시 맞춰 보는 분야(TRACKED)의 1위 이력 장부. KV 에 한 벌로 두고, 새 에디션이 나오면
 // GenRank 두 번(순위표 한 분야로 에디션 확인, 분야 목록 한 번)으로 모든 분야의 새 1위를 덧붙인다.
 import { TRACKED } from './tracked.js';
-import { toTimeline } from './timeline.js';
+import { toTimeline, holderOf } from './timeline.js';
 import { addDays, kstWeekStart } from './format.js';
 
-export const LEDGER_KEY = 'ledger:v1';
+export const LEDGER_KEY = 'ledger:v2';
 const MEM_MS = 10 * 60e3;
 const RETRY_MS = 30 * 60e3;
 let mem = null; // { at, doc }
@@ -48,8 +48,8 @@ export function appendEdition(doc, week, version, categories, at) {
   const byKey = new Map((categories || []).map((c) => [c.key, c]));
   const cats = {};
   for (const [key, c] of Object.entries(doc.cats)) {
-    const l = byKey.get(key)?.leaders?.[0];
-    cats[key] = { name: byKey.get(key)?.name_ko || c.name, holders: [...c.holders, ...Array(gaps).fill(null), l ? { id: l.id, slug: l.slug, name: l.name } : null] };
+    const [l, l2] = byKey.get(key)?.leaders || [];
+    cats[key] = { name: byKey.get(key)?.name_ko || c.name, holders: [...c.holders, ...Array(gaps).fill(null), l ? holderOf(l, l.score, l2, l2?.score) : null] };
   }
   return { at, weeks, cats };
 }

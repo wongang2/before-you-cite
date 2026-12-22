@@ -97,7 +97,7 @@ test('장부: 새 에디션을 한 번만 덧붙이고, 빠진 주와 없는 분
   assert.equal(doc.weeks.length, 9, '옛 장부는 바꾸지 않는다');
 });
 
-const kv = (doc) => { const m = new Map([['ledger:v1', JSON.stringify(doc)]]); return { m, get: async (k) => m.get(k) ?? null, put: async (k, v) => { m.set(k, v); } }; };
+const kv = (doc) => { const m = new Map([['ledger:v2', JSON.stringify(doc)]]); return { m, get: async (k) => m.get(k) ?? null, put: async (k, v) => { m.set(k, v); } }; };
 test('장부 읽기: 새 에디션이 아직 안 열렸으면 두지 않고, 열렸으면 두 번만 불러 저장한다', async () => {
   _resetLedger();
   const doc = LED();
@@ -115,7 +115,7 @@ test('장부 읽기: 새 에디션이 아직 안 열렸으면 두지 않고, 열
   const n = await loadLedger(env, get, new Date(sun.getTime() + 40 * 60e3));
   assert.equal(n.weeks.at(-1).methodology_version, '7.3');
   assert.equal(calls.length, 3);
-  assert.equal(JSON.parse(env.CACHE.m.get('ledger:v1')).weeks.length, 10);
+  assert.equal(JSON.parse(env.CACHE.m.get('ledger:v2')).weeks.length, 10);
 });
 
 async function page(path, doc = LED(), opt = {}) {
@@ -128,7 +128,7 @@ async function page(path, doc = LED(), opt = {}) {
 test('첫 화면: 결과가 첫 HTML 에 들어 있고 이름은 이스케이프된다', async () => {
   const r = await page('/');
   assert.equal(r.status, 200);
-  assert.match(r.body, /그사이 1위는 다섯 번 바뀌었습니다/);
+  assert.match(r.body, /그사이 매트 1위는 다섯 번 바뀌었습니다/);
   assert.match(r.body, /<meta property="og:image"/);
   assert.match(r.body, /https:\/\/www\.genrank\.com\/ko-kr\/e\/a-s/);
   assert.match(r.body, /출처: GenRank\.com/);

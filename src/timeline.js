@@ -1,6 +1,13 @@
 // 1위 문장의 이력. GenRank /categories/{key}/history 를 에디션마다의 1위로 줄이고, 바뀐 자리와 구간을 센다.
 // 순수 함수만 둔다(네트워크·저장소 없음).
 
+/** 1위 한 자리: 이름과, 2위 이름·점수 차(1위 점수의 몇 %). GenRank 점수는 같은 분야·같은 에디션 안에서만 견준다 */
+export function holderOf(e, score, second, score2) {
+  const h = { id: e.id, slug: e.slug, name: e.name };
+  if (second && score > 0 && Number.isFinite(score2)) { h.gap = Math.round(((score - score2) / score) * 10000) / 100; h.second = second.name; }
+  return h;
+}
+
 /** history 응답(원본 또는 이미 줄인 값)을 { week_start, category, weeks, holders } 로 줄인다.
  *  계산 방법 버전이 기록되지 않은 옛 에디션(2026-10-18 이전)은 비교에 쓰지 않는다. */
 export function toTimeline(data) {
@@ -8,7 +15,14 @@ export function toTimeline(data) {
   if (Array.isArray(data.holders)) return data;
   const ents = new Map((data.entities || []).map((e) => [e.id, { id: e.id, slug: e.slug, name: e.name }]));
   const top = new Map();
-  for (const p of data.points || []) if (p.rank === 1) top.set(p.week_start, ents.get(p.entity_id) || null);
+  const pts = new Map();
+  for (const p of data.points || []) if (p.rank === 1 || p.rank === 2) pts.set(`${p.week_start}/${p.rank}`, p);
+  for (const p of data.points || []) {
+    if (p.rank !== 1) continue;
+    const e = ents.get(p.entity_id);
+    const q = pts.get(`${p.week_start}/2`);
+    top.set(p.week_start, e ? holderOf(e, p.score, q && ents.get(q.entity_id), q?.score) : null);
+  }
   const weeks = (data.weeks || []).filter((w) => w.methodology_version).map((w) => ({ week_start: w.week_start, methodology_version: w.methodology_version }));
   return {
     week_start: weeks.length ? weeks[weeks.length - 1].week_start : null,
@@ -120,6 +134,26 @@ export function surveyOf(list) {
     noMethod: { changed: changedS, steps: stepsS },
   };
 }
+
+export const CLOSE = 5; // 2위와 점수 차가 1위 점수의 5% 안쪽이면 「근소한 1위」
+
+/** 점수 차마다 다음 에디션에 1위가 바뀐 횟수. sameMethod 면 계산 방법이 그대로인 자리만 센다 */
+export function gapSurvey(list, lo, hi, sameMethod = false) {
+  let all = 0; let changed = 0;
+  for (const tl of list) {
+    for (let i = 1; i < tl.weeks.length; i++) {
+      const a = tl.holders[i - 1]; const b = tl.holders[i];
+      if (!a || !b || a.gap === undefined || a.gap < lo || a.gap >= hi) continue;
+      if (sameMethod && tl.weeks[i - 1].methodology_version !== tl.weeks[i].methodology_version) continue;
+      all++;
+      if (!same(a, b)) changed++;
+    }
+  }
+  return { all, changed };
+}
+
+/** i 번째 에디션의 근소한 1위(차이가 작은 순서) */
+export const closeAt = (list, i) => list.filter((tl) => tl.holders[i]?.gap < CLOSE).sort((a, b) => a.holders[i].gap - b.holders[i].gap);
 
 /** 첫 화면에 세울 분야: 처음과 끝의 1위가 같은데 그사이 가장 많이 바뀐 곳. 없으면 가장 많이 바뀐 곳 */
 export function pickHero(list) {
