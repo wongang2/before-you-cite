@@ -41,7 +41,7 @@ export async function genrankFetch(env, path, params = {}, opt = {}) {
   for (let attempt = 0; attempt < 3; attempt++) {
     let res;
     try {
-      res = await fetchFn(url, { redirect: 'manual', headers: { Authorization: `Bearer ${key}`, Accept: 'application/json', 'User-Agent': 'before-you-cite/1.1' } });
+      res = await fetchFn(url, { redirect: 'manual', headers: { Authorization: `Bearer ${key}`, Accept: 'application/json', 'User-Agent': 'before-you-cite/1.2' } });
     } catch {
       throw new BusyError('unavailable');
     }

@@ -1,126 +1,53 @@
-// 화면 동작. GenRank 는 부르지 않고 이 서버의 /api/* 만 부른다.
+// 화면 동작. GenRank 는 부르지 않고 이 서버의 /api/* 만 부른다. 이 파일이 없어도 서버가 만든 내용은 읽힌다.
 const $ = (id) => document.getElementById(id);
-const out = $('out');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-
-const BADGE = { ok: '그대로 써도 됩니다', fix: '고쳐서 쓰세요', wrong: '사실과 다릅니다', na: '확인할 수 없습니다' };
-const EXPRS = [
-  ['rank', '1위', { rank: 1 }],
-  ['all', '모든 AI 가', {}],
-  ['rose', '올랐다', {}],
-  ['most', '가장 많이 추천', {}],
-  ['popular', '가장 인기', {}],
-];
+const ORIGIN = location.origin;
 
 async function api(path, opt) {
   let res;
-  try {
-    res = await fetch(path, opt);
-  } catch {
-    return { ok: false, code: 'busy', message: '연결이 불안정합니다. 잠시 뒤 다시 시도해 주세요.' };
-  }
+  try { res = await fetch(path, opt); } catch { return { ok: false, code: 'busy', message: '연결이 불안정합니다. 잠시 뒤 다시 시도해 주세요.' }; }
   try { return await res.json(); } catch { return { ok: false, code: 'busy', message: '응답을 읽지 못했습니다. 잠시 뒤 다시 시도해 주세요.' }; }
 }
 
-// ---- 탭 ----
-function showTab(name) {
-  for (const t of ['paste', 'pick']) {
-    $(`tab-${t}`).setAttribute('aria-selected', String(t === name));
-    $(t).hidden = t !== name;
-  }
+// ---- 에디션 띠: 누르거나 손가락으로 끌면 그 에디션의 문장이 된다 ----
+function atLine(d, i) { // src/pages.js 의 atLine 과 같은 꼴
+  const [date, holder, ok, ver] = d.weeks[i];
+  const tail = ver ? ` <small>이 에디션부터 계산 방법 ${esc(ver)}</small>` : '';
+  if (!holder) return `<b>${esc(date)}</b> 이 에디션은 기록이 없습니다.`;
+  return ok
+    ? `<b>${esc(date)}</b> ${esc(d.cat)} 1위 <em>${esc(d.name)}</em>${tail}`
+    : `<b>${esc(date)}</b> ${esc(d.cat)} 1위 <del>${esc(d.name)}</del> <ins>${esc(holder)}</ins>${tail}`;
 }
-$('tab-paste').onclick = () => showTab('paste');
-$('tab-pick').onclick = () => showTab('pick');
-
-// ---- 결과 그리기 ----
-let last = null; // 마지막 확인(카테고리 바꾸기용)
-let lastText = '';
-
-function card(r, i) {
-  const warns = r.notes.filter((n) => /계산 방법|비교할 수 없/.test(n));
-  const rest = r.notes.filter((n) => !warns.includes(n));
-  return `<article class="card v-${esc(r.verdict)}" data-i="${i}">
-    <div class="card-h"><span class="phrase">「${esc(r.phrase)}」</span><span class="badge">${BADGE[r.verdict] || ''}</span></div>
-    <p class="head">${esc(r.headline)}</p>
-    ${r.numbers.length ? `<ul class="nums">${r.numbers.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
-    ${warns.map((w) => `<p class="warn">${esc(w)}</p>`).join('')}
-    ${r.fixed ? `<div class="fixed"><b>고친 문장</b><p>${esc(r.fixed)}</p></div>
-    <button type="button" class="copy" data-i="${i}">출처 붙여 복사</button>
-    <pre class="copied" hidden></pre>` : ''}
-    ${rest.length ? `<details class="notes"><summary>참고 ${rest.length}건</summary>${rest.map((n) => `<p>${esc(n)}</p>`).join('')}</details>` : ''}
-  </article>`;
+function wireStrip(el) {
+  const d = JSON.parse(el.dataset.tl);
+  const cells = [...el.querySelectorAll('.cells button')];
+  const at = el.querySelector('.at');
+  let cur = cells.findIndex((b) => b.getAttribute('aria-pressed') === 'true');
+  const pick = (i) => {
+    if (i < 0 || i >= cells.length || i === cur) return;
+    cells[cur]?.setAttribute('aria-pressed', 'false');
+    cells[i].setAttribute('aria-pressed', 'true');
+    cur = i;
+    at.innerHTML = atLine(d, i);
+  };
+  const box = el.querySelector('.cells');
+  const from = (e) => { const r = box.getBoundingClientRect(); return Math.min(cells.length - 1, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * cells.length))); };
+  let down = false;
+  box.addEventListener('pointerdown', (e) => { down = true; pick(from(e)); });
+  window.addEventListener('pointerup', () => { down = false; });
+  window.addEventListener('pointercancel', () => { down = false; });
+  box.addEventListener('pointermove', (e) => { if (down || e.pointerType === 'mouse') pick(from(e)); });
+  box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) pick(cells.indexOf(b)); });
+  box.addEventListener('keydown', (e) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (step) { e.preventDefault(); pick(cur + step); cells[cur].focus(); }
+  });
 }
+document.querySelectorAll('.strip').forEach(wireStrip);
 
-function sourcesBlock(src, catName) {
-  if (!src) return '';
-  const doms = src.domains.length
-    ? `<ol class="doms">${src.domains.map((d) => `<li><b>${esc(d.domain)}</b><span>답변 ${d.responses}건에서 인용</span></li>`).join('')}</ol>`
-    : '';
-  const ex = src.example
-    ? `<div class="example"><p class="exq">질문 한 건의 답 기준: 「${esc(src.example.question)}」</p>
-        <p class="exs">${esc(src.example.service)} 의 답변 앞부분</p>
-        <blockquote>${esc(src.example.excerpt)}</blockquote>
-        <ul class="cites">${src.example.citations.map((c) => `<li><a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${esc(c.title || c.domain)}</a><span>${esc(c.domain)}</span></li>`).join('')}</ul></div>`
-    : '';
-  return `<section class="srcline" aria-label="인용 출처">
-    <h3>AI 답변이 댄 출처</h3>
-    <p class="srcsum">${esc(catName)} · ${esc(src.edition.label)} 에디션 기준, AI 답변 ${src.answers}건 중 ${src.cited}건이 출처를 댔습니다.</p>
-    ${doms}${ex}
-    <p class="muted">분야 안의 질문 전체를 모은 수치와, 질문 한 건의 답 한 곳을 보인 것입니다. 어떤 출처나 이름을 추천·보증하는 뜻이 아닙니다.</p>
-  </section>`;
-}
-
-function render(data) {
-  last = data;
-  if (!data.ok) return renderError(data);
-  const alts = (data.alternatives || [])
-    .map((a) => `<button type="button" class="chip alt" data-alt="${esc(a.key)}">${esc(a.name)}</button>`)
-    .join('');
-  let html = `<div class="sum"><b>${esc(data.entity.name)}</b>${esc(data.category.name)}${data.edition ? ` · ${esc(data.edition.label)} 에디션` : ''}
-    · <a href="${esc(data.category.url)}" target="_blank" rel="noopener">GenRank.com 카테고리 쪽</a></div>`;
-  if (alts) html += `<p class="label">다른 카테고리로 보기</p><div class="chips">${alts}</div>`;
-  for (const n of data.notices || []) html += `<p class="notice">${esc(n)}</p>`;
-  if (data.needExpression) {
-    html += `<p class="label">어떤 표현을 쓰려고 하나요</p><div class="chips">${EXPRS.map(([e, l]) => `<button type="button" class="chip" data-expr="${e}">${esc(l)}</button>`).join('')}</div>`;
-  } else if (!data.results.length) {
-    html += '<p class="notice">고칠 표현을 찾지 못했습니다.</p>';
-  }
-  html += data.results.map(card).join('');
-  html += sourcesBlock(data.sources, data.category.name);
-  if (data.methodologyNotice) html += `<p class="notice">${esc(data.methodologyNotice)}</p>`;
-  out.innerHTML = html;
-  out.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
-function renderError(d) {
-  if (d.code === 'no_entity') {
-    const g = d.categoryGuess;
-    out.innerHTML = `${(d.notices || []).map((n) => `<p class="notice">${esc(n)}</p>`).join('')}<div class="err">${esc(d.message)}.
-      ${g ? `<br><button type="button" class="chip" id="useguess" data-key="${esc(g.key)}" data-name="${esc(g.name)}">「${esc(g.name)}」에서 이름 고르기</button>` : '<br>아래 「골라서 보기」에서 카테고리와 이름을 골라 보세요.'}</div>`;
-    $('useguess')?.addEventListener('click', (e) => { showTab('pick'); pickCategory(e.target.dataset.key, e.target.dataset.name); });
-    return;
-  }
-  out.innerHTML = `<div class="err">${esc(d.message || '잠시 뒤 다시 시도해 주세요.')}${d.code === 'busy' ? '<br><button type="button" class="chip" id="retry">다시 시도</button>' : ''}</div>`;
-  $('retry')?.addEventListener('click', () => (retryFn ? retryFn() : null));
-}
-
-let retryFn = null;
-function loading() { out.innerHTML = '<p class="loading">GenRank.com 숫자를 맞춰 보는 중…</p>'; }
-
-async function runCheck(body) {
-  lastText = body.text || '';
-  retryFn = () => runCheck(body);
-  loading();
-  const data = await api('/api/check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-  render(data);
-}
-
-// ---- 복사 ----
+// ---- 복사와 문장함 ----
 async function copyText(text) {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
+  try { await navigator.clipboard.writeText(text); return true; } catch {
     const ta = document.createElement('textarea');
     ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
     document.body.appendChild(ta); ta.select();
@@ -130,119 +57,158 @@ async function copyText(text) {
     return ok;
   }
 }
+const BOX = 'before-you-cite:box';
+const readBox = () => { try { const v = JSON.parse(localStorage.getItem(BOX)); return Array.isArray(v) ? v.filter((x) => x && x.k && x.i && x.n && x.c) : []; } catch { return []; } };
+const writeBox = (v) => { try { localStorage.setItem(BOX, JSON.stringify(v.slice(0, 20))); return true; } catch { return false; } };
+const idOf = (x) => `${x.k}/${x.i}/${x.d || ''}`;
+const linkOf = (x) => `/s/${encodeURIComponent(x.k)}/${encodeURIComponent(x.i)}${x.d ? `?d=${x.d}` : ''}`;
+const day = (ymd) => { const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(ymd || ''); return m ? `${+m[1]}월 ${+m[2]}일` : ''; };
 
-out.addEventListener('click', async (e) => {
-  const t = e.target;
-  if (t.matches('.copy')) {
-    const r = last.results[Number(t.dataset.i)];
-    const ok = await copyText(r.copy);
-    t.textContent = ok ? '복사했습니다' : '길게 눌러 직접 복사하세요';
-    t.classList.toggle('done', ok);
-    const pre = t.nextElementSibling;
-    pre.textContent = r.copy;
-    pre.hidden = false;
-  } else if (t.dataset.alt && last?.entity) {
-    runCheck({ entity: last.entity, category: t.dataset.alt, claims: last.claims || [], text: lastText, alternatives: [] });
-  } else if (t.dataset.expr && last?.entity) {
-    const def = EXPRS.find((x) => x[0] === t.dataset.expr);
-    runCheck({ entity: last.entity, category: last.category.key, claims: [{ expr: def[0], phrase: def[1], ...def[2] }], alternatives: last.alternatives || [] });
+document.addEventListener('click', async (e) => {
+  const c = e.target.closest('[data-copy]');
+  if (c) {
+    const ok = await copyText(c.dataset.copy);
+    c.textContent = ok ? '복사했습니다' : '아래 글을 길게 눌러 복사하세요';
+    const box = c.closest('.acts');
+    if (box && !box.nextElementSibling?.classList.contains('copied')) {
+      const pre = document.createElement('p');
+      pre.className = 'copied'; pre.textContent = c.dataset.copy;
+      box.after(pre);
+    }
+    return;
   }
+  const s = e.target.closest('[data-save]');
+  if (s) {
+    const x = JSON.parse(s.dataset.save);
+    const all = readBox();
+    if (!all.some((y) => idOf(y) === idOf(x))) all.unshift(x);
+    s.textContent = writeBox(all) ? '문장함에 넣었습니다' : '이 기기에 저장할 수 없습니다';
+    drawBox();
+  }
+  const rm = e.target.closest('[data-rm]');
+  if (rm) { writeBox(readBox().filter((x) => idOf(x) !== rm.dataset.rm)); drawBox(); }
 });
 
-// ---- 문장 붙여넣기 ----
-$('go').onclick = () => {
-  const text = $('text').value.trim();
-  if (!text) { $('text').focus(); return; }
-  runCheck({ text });
-};
-$('text').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) $('go').click(); });
-document.querySelectorAll('.ex').forEach((b) => b.addEventListener('click', () => {
-  $('text').value = b.dataset.text;
-  runCheck({ text: b.dataset.text });
-}));
+async function drawBox() {
+  const el = $('box');
+  if (!el) return;
+  const all = readBox();
+  const q = all.map((x) => `s=${encodeURIComponent(idOf(x))}`).join('&');
+  const cal = $('cal');
+  if (cal) cal.href = `webcal://${location.host}/calendar.ics${q ? `?${all.slice(0, 10).map((x) => `s=${encodeURIComponent(idOf(x))}`).join('&')}` : ''}`;
+  if (!all.length) { el.innerHTML = '<p>보낸 문장을 넣어 두면 올 때마다 최신 에디션과 다시 맞춰 봅니다. 가입하지 않고 이 기기에만 저장합니다.</p>'; return; }
+  const row = (x, note) => `<li><a href="${linkOf(x)}">「${esc(x.c)} 1위 ${esc(x.n)}」${note}</a><button type="button" data-rm="${esc(idOf(x))}">빼기</button></li>`;
+  el.innerHTML = `<ul>${all.map((x) => row(x, '<span>맞춰 보는 중</span>')).join('')}</ul>`;
+  const r = await api(`/api/saved?${q}`);
+  if (!r.ok) { el.querySelectorAll('span').forEach((n) => { n.textContent = r.message || '지금은 맞춰 보지 못했습니다'; }); return; }
+  const by = new Map(r.items.map((i) => [i.s, i]));
+  const say = (i) => ({
+    holds: `<span>${day(r.week)} 에디션에도 맞습니다</span>`,
+    returned: `<span>${day(r.week)} 에디션에는 다시 맞습니다</span>`,
+    expired: `<span class="bad">${day(i?.brokeAt)} 에디션부터 고쳐야 합니다${i?.now ? `. 지금 1위는 ${esc(i.now)}` : ''}</span>`,
+    not_then: '<span class="bad">그 에디션의 1위가 아니었습니다</span>',
+  }[i?.state] || '<span>이 분야의 기록을 찾지 못했습니다</span>');
+  el.innerHTML = `<ul>${all.map((x) => row(x, say(by.get(idOf(x))))).join('')}</ul>`;
+}
+drawBox();
 
-// ---- 골라서 보기 ----
-let seq = 0;
-let timer = null;
-let picked = { cat: null, entity: null, names: [] };
+// ---- 문장 맞춰 보기 ----
+const out = $('out');
+const VERDICT = { ok: '그대로 써도 됩니다', fix: '고쳐서 쓰세요', wrong: '사실과 다릅니다', na: '확인할 수 없습니다' };
+const EXPRS = [['rank', '1위', { rank: 1 }], ['streak', '내내', {}], ['rose', '올랐다', {}], ['most', '가장 많이 추천', {}], ['all', '모든 AI 가', {}]];
+let last = null;
+let lastText = '';
+let again = null;
 
-async function searchCats(q) {
-  const my = ++seq;
-  $('catlist').innerHTML = '<li class="loading">찾는 중…</li>';
-  const d = await api(`/api/categories?q=${encodeURIComponent(q)}`);
-  if (my !== seq) return;
-  if (!d.ok) { $('catlist').innerHTML = `<li class="err">${esc(d.message)}</li>`; return; }
-  $('catlist').innerHTML = d.items.length
-    ? d.items.map((c) => `<li><button type="button" data-key="${esc(c.key)}" data-name="${esc(c.name)}"><strong>${esc(c.name)}</strong><span class="rk">${esc(c.parent)}</span>
-        <span class="sub">${c.leaders.length ? '지금 상위: ' + esc(c.leaders.join(' · ')) : ''}</span></button></li>`).join('')
-    : '<li class="loading">맞는 카테고리가 없습니다. 다른 낱말로 찾아 보세요.</li>';
+function result(r, data) {
+  const url = data.page && data.page.startsWith('/s/') ? `\n지금도 맞는지 보기: ${ORIGIN}${data.page}` : '';
+  const save = r.expr === 'rank' && r.verdict !== 'wrong' && data.timeline && data.status && data.status !== 'not_then';
+  return `<article class="r ${esc(r.verdict)}"><h3>「<span>${esc(r.phrase)}</span>」</h3>
+    <p class="v">${VERDICT[r.verdict] || ''}</p><p>${esc(r.headline.replace(/\.$/, ''))}.</p>
+    ${r.numbers.length ? `<ul class="nums">${r.numbers.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+    ${r.fixed ? `<p class="good">「${esc(r.fixed)}」</p><p class="acts"><button type="button" class="act" data-copy="${esc(r.copy + url)}">출처 붙여 복사</button>${save ? `<button type="button" class="act quiet" data-save="${esc(JSON.stringify({ k: data.category.key, c: data.category.name, i: data.entity.id, n: data.entity.name, d: r.edition }))}">내 문장함에 넣기</button>` : ''}</p>` : ''}
+    ${r.notes.length ? `<details><summary>이유</summary>${r.notes.map((n) => `<p>${esc(n)}</p>`).join('')}</details>` : ''}</article>`;
 }
-$('catq').addEventListener('input', () => {
-  clearTimeout(timer);
-  const q = $('catq').value.trim();
-  if (q.length < 1) { $('catlist').innerHTML = ''; return; }
-  timer = setTimeout(() => searchCats(q), 250);
-});
-$('catsug').addEventListener('click', (e) => {
-  const q = e.target.dataset.q;
-  if (!q) return;
-  $('catq').value = q;
-  searchCats(q);
-});
-$('catlist').addEventListener('click', (e) => {
-  const b = e.target.closest('button');
-  if (b) pickCategory(b.dataset.key, b.dataset.name);
-});
+function stripFor(data) {
+  const tl = data.timeline;
+  if (!tl) return '';
+  const dot = (d) => { const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(d); return `${+m[1]}.${+m[2]}`; };
+  const DOW = '일월화수목금토';
+  const long = (d) => `${day(d)}(${DOW[new Date(`${d}T00:00:00Z`).getUTCDay()]})`;
+  const mc = tl.weeks.map((w, i) => i > 0 && tl.weeks[i - 1].methodology_version !== w.methodology_version);
+  const d = { name: data.entity.name, cat: tl.category.name, weeks: tl.weeks.map((w, i) => [long(w.week_start), tl.holders[i]?.name || null, tl.holders[i]?.id === data.entity.id, mc[i] ? w.methodology_version : null]) };
+  const n = tl.weeks.length - 1;
+  return `<div class="strip" data-tl="${esc(JSON.stringify(d))}"><div class="cells" style="--n:${tl.weeks.length}" role="group" aria-label="에디션마다의 1위">${tl.weeks.map((w, i) => `<button type="button" class="${!tl.holders[i] ? 'none' : d.weeks[i][2] ? 'ok' : 'no'}${mc[i] ? ' mc' : ''}" aria-pressed="${i === n}" aria-label="${esc(d.weeks[i][0])} 1위 ${esc(d.weeks[i][1] || '기록 없음')}"><i></i><span>${dot(w.week_start)}</span></button>`).join('')}</div><p class="at" aria-live="polite">${atLine(d, n)}</p></div>`;
+}
+function sourcesBlock(src, cat) {
+  if (!src) return '';
+  const ex = src.example;
+  return `<details><summary>AI 답변이 댄 출처 (${esc(cat)}, 답변 ${src.answers}건 중 ${src.cited}건이 출처를 댐)</summary>
+    <ul class="nums">${src.domains.map((d) => `<li>${esc(d.domain)} 답변 ${d.responses}건</li>`).join('')}</ul>
+    ${ex ? `<p>질문 하나의 답: <a href="https://www.genrank.com/ko-kr/q/${encodeURIComponent(ex.slug)}" target="_blank" rel="noopener">「${esc(ex.question)}」</a> ${esc(ex.service)}</p><blockquote>${esc(ex.excerpt)}</blockquote><p>${ex.citations.map((c) => `<a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${esc(c.title || c.domain)}</a>`).join(', ')}</p>` : ''}
+    <p>어떤 출처나 이름을 추천·보증하는 뜻이 아닙니다.</p></details>`;
+}
+function render(data) {
+  last = data;
+  if (!data.ok) return renderError(data);
+  const alts = (data.alternatives || []).map((a) => `<button type="button" data-alt="${esc(a.key)}">${esc(a.name)}</button>`).join(' ');
+  out.innerHTML = `<p><b>${esc(data.entity.name)}</b>, ${esc(data.category.name)}${data.edition ? ` ${esc(data.edition.label)} 에디션` : ''}</p>
+    ${stripFor(data)}
+    ${(data.notices || []).map((n) => `<p class="note">${esc(n)}</p>`).join('')}
+    ${data.needExpression ? `<p class="ex">어떤 말을 쓰려고 하나요: ${EXPRS.map(([e, l]) => `<button type="button" data-expr="${e}">${esc(l)}</button>`).join('')}</p>` : ''}
+    ${data.results.map((r) => result(r, data)).join('')}
+    ${!data.needExpression && !data.results.length ? '<p>고칠 표현을 찾지 못했습니다.</p>' : ''}
+    <p class="links">원문: <a href="${esc(data.category.url)}" target="_blank" rel="noopener">GenRank.com ${esc(data.category.name)}</a> · <a href="/c/${encodeURIComponent(data.category.key)}">${esc(data.category.name)} 1위 기록</a></p>
+    ${alts ? `<p class="ex">다른 분야로 보기: ${alts}</p>` : ''}
+    ${sourcesBlock(data.sources, data.category.name)}
+    ${data.methodologyNotice ? `<p class="note">${esc(data.methodologyNotice)}</p>` : ''}`;
+  out.querySelectorAll('.strip').forEach(wireStrip);
+  out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function renderError(d) {
+  const g = d.categoryGuess;
+  out.innerHTML = `${(d.notices || []).map((n) => `<p class="note">${esc(n)}</p>`).join('')}<p>${esc(d.message || '잠시 뒤 다시 시도해 주세요.').replace(/\.$/, '')}.</p>
+    ${d.code === 'no_entity' ? `<p>${g ? `<a href="/c/${encodeURIComponent(g.key)}">${esc(g.name)} 1위 기록</a>에서 이름을 확인해 보세요.` : '이름을 줄여서 다시 넣거나 <a href="/c/">분야</a>에서 찾아 보세요.'}</p>` : ''}
+    ${d.code === 'busy' ? '<p class="acts"><button type="button" class="act quiet" id="retry">다시 시도</button></p>' : ''}`;
+  $('retry')?.addEventListener('click', () => again && again());
+}
+async function run(body) {
+  lastText = body.text || lastText;
+  again = () => run(body);
+  out.innerHTML = '<p class="note">GenRank.com 숫자와 맞춰 보는 중입니다.</p>';
+  render(await api('/api/check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }));
+}
+if ($('go')) {
+  const go = () => { const text = $('text').value.trim(); if (!text) { $('text').focus(); return; } lastText = text; run({ text }); };
+  $('go').onclick = go;
+  $('text').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && !e.shiftKey) { e.preventDefault(); go(); } });
+  document.querySelectorAll('.ex [data-text]').forEach((b) => b.addEventListener('click', () => { $('text').value = b.dataset.text; go(); }));
+  out.addEventListener('click', (e) => {
+    const t = e.target;
+    if (t.dataset.alt && last?.entity) run({ entity: last.entity, category: t.dataset.alt, claims: last.claims || [], text: lastText, alternatives: [] });
+    else if (t.dataset.expr && last?.entity) {
+      const def = EXPRS.find((x) => x[0] === t.dataset.expr);
+      run({ entity: last.entity, category: last.category.key, claims: [{ expr: def[0], phrase: def[1], ...def[2] }], alternatives: last.alternatives || [] });
+    }
+  });
+  const t = new URLSearchParams(location.search).get('t');
+  if (t) { $('text').value = t.slice(0, 300); go(); }
+}
 
-async function pickCategory(key, name) {
-  picked = { cat: { key, name }, entity: null, names: [] };
-  $('step1').hidden = true;
-  $('step2').hidden = false;
-  $('step3').hidden = true;
-  $('catpicked').textContent = `카테고리: ${name}`;
-  $('namelist').innerHTML = '<li class="loading">이름을 불러오는 중…</li>';
-  $('nameq').value = '';
-  out.innerHTML = '';
-  const d = await api(`/api/category?key=${encodeURIComponent(key)}`);
-  if (!d.ok) { $('namelist').innerHTML = `<li class="err">${esc(d.message)}</li>`; return; }
-  picked.names = d.names;
-  drawNames('');
+// ---- 분야 찾기 ----
+if ($('catq')) {
+  let seq = 0; let timer = null;
+  $('catq').addEventListener('input', () => {
+    clearTimeout(timer);
+    const q = $('catq').value.trim();
+    const my = ++seq;
+    if (!q) { $('catlist').innerHTML = ''; return; }
+    timer = setTimeout(async () => {
+      const d = await api(`/api/categories?q=${encodeURIComponent(q)}`);
+      if (my !== seq) return;
+      $('catlist').innerHTML = !d.ok ? `<li>${esc(d.message)}</li>` : d.items.length
+        ? d.items.map((c) => `<li><a href="/c/${encodeURIComponent(c.key)}">${esc(c.name)} <small>${esc(c.parent || '')}</small></a></li>`).join('')
+        : '<li>맞는 분야가 없습니다. 다른 말로 찾아 보세요.</li>';
+    }, 250);
+  });
 }
-function drawNames(f) {
-  const q = f.replace(/\s+/g, '').toLowerCase();
-  const items = picked.names.filter((n) => !q || n.name.replace(/\s+/g, '').toLowerCase().includes(q));
-  $('namelist').innerHTML = items.length
-    ? items.map((n) => `<li><button type="button" data-id="${esc(n.id)}" data-name="${esc(n.name)}"><span class="rk">${n.rank}위</span><strong>${esc(n.name)}</strong></button></li>`).join('')
-    : `<li class="loading">상위 100위 안에 그 이름이 없습니다.${q.length >= 2 ? `<br><button type="button" class="chip" id="findout">「${esc(f.trim())}」 100위 밖에서 찾기</button>` : ''}</li>`;
-}
-async function findOutside(q) {
-  $('namelist').innerHTML = '<li class="loading">GenRank.com 에서 찾는 중…</li>';
-  const d = await api(`/api/names?key=${encodeURIComponent(picked.cat.key)}&q=${encodeURIComponent(q)}`);
-  if (!d.ok) { $('namelist').innerHTML = `<li class="err">${esc(d.message)}</li>`; return; }
-  $('namelist').innerHTML = d.items.length
-    ? d.items.map((n) => `<li><button type="button" data-id="${esc(n.id)}" data-name="${esc(n.name)}"><span class="rk">100위 밖</span><strong>${esc(n.name)}</strong></button></li>`).join('')
-    : `<li class="loading">${esc(picked.cat.name)} 분야에서 그 이름을 찾지 못했습니다. 이름을 줄이거나 다르게 적어 보세요.</li>`;
-}
-$('namelist').addEventListener('click', (e) => {
-  if (e.target.id === 'findout') findOutside($('nameq').value.trim());
-});
-$('nameq').addEventListener('input', () => drawNames($('nameq').value));
-$('namelist').addEventListener('click', (e) => {
-  const b = e.target.closest('button');
-  if (!b || b.id === 'findout') return;
-  picked.entity = { id: b.dataset.id, name: b.dataset.name };
-  $('step2').hidden = true;
-  $('step3').hidden = false;
-  $('namepicked').textContent = `${picked.cat.name} · ${picked.entity.name}`;
-  $('exprs').innerHTML = EXPRS.map(([ex, l]) => `<button type="button" class="chip" data-expr="${ex}">${esc(l)}</button>`).join('');
-  out.innerHTML = '';
-});
-$('exprs').addEventListener('click', (e) => {
-  const ex = e.target.dataset.expr;
-  if (!ex) return;
-  const def = EXPRS.find((x) => x[0] === ex);
-  document.querySelectorAll('#exprs .chip').forEach((c) => c.classList.toggle('on', c === e.target));
-  runCheck({ entity: picked.entity, category: picked.cat.key, claims: [{ expr: def[0], phrase: def[1], ...def[2] }], alternatives: [] });
-});
-$('catback').onclick = () => { $('step1').hidden = false; $('step2').hidden = true; $('step3').hidden = true; out.innerHTML = ''; };
-$('nameback').onclick = () => { $('step2').hidden = false; $('step3').hidden = true; out.innerHTML = ''; };

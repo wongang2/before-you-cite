@@ -1,9 +1,9 @@
 {
   "name": "before-you-cite",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
-  "description": "인용 전에 (Before You Cite) - GenRank.com 순위 문장 교열대",
+  "description": "인용 전에 (Before You Cite) - 「AI 추천 1위」 문장이 언제까지 맞는지 매주 다시 맞추는 교정지",
   "scripts": {
     "test": "node --test test/*.test.js",
     "dev": "wrangler dev",

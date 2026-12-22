@@ -126,8 +126,8 @@ test('캐시: 분야·에디션 키로 줄인 값만 저장하고, 같은 주에
   const s = cacheSetup(); // 2026-12-23(수)
   await loadSources(s.get, 'services-restaurant-brands');
   assert.equal(s.calls(), 3, '출처·질문·답변 각 1건');
-  const keys = [...s.m.keys()].filter((k) => k.startsWith('v2:'));
-  assert.ok(keys.every((k) => k.startsWith('v2:2026-12-20:')), '키에 그 주(일요일)가 들어간다');
+  const keys = [...s.m.keys()].filter((k) => k.startsWith('v3:'));
+  assert.ok(keys.every((k) => k.startsWith('v3:2026-12-20:')), '키에 그 주(일요일)가 들어간다');
   assert.ok(keys.some((k) => k.includes('/categories/services-restaurant-brands/citations')), '키에 분야가 들어간다');
   const stored = keys.map((k) => s.m.get(k));
   assert.ok(stored.every((v) => v.length < 4000), `수 KB 이하: ${stored.map((v) => v.length)}`);
@@ -178,6 +178,7 @@ function outsideGet({ overview = OVERVIEW_OUTSIDE, calls = [] } = {}) {
     if (path === '/entities/e9/overview') return { data: overview };
     if (path === '/methodology') return { data: METHOD };
     if (path.endsWith('/citations')) return { data: { week_start: null, answers: 0, cited: 0, domains: [] } };
+    if (path.endsWith('/history')) return { data: history([['2026-12-13', '7.1'], ['2026-12-20', '7.2']]), stale: false };
     throw new Error('unexpected ' + path);
   };
   get.calls = calls;

@@ -8,6 +8,7 @@ import { ApiError, BusyError } from './genrank.js';
 import { isSunday, kstWeekStart, labelDate } from './format.js';
 import { regionNotice } from './region.js';
 import { loadSources } from './sources.js';
+import { toTimeline, recordOf, sentenceStatus } from './timeline.js';
 
 const MAX_TEXT = 300;
 
@@ -15,7 +16,7 @@ const MAX_TEXT = 300;
 export function mergeClaims(list) {
   const byKey = new Map();
   for (const c of list) {
-    const k = `${c.expr}:${c.rank ?? ''}`;
+    const k = `${c.expr}:${c.rank ?? c.weeks ?? ''}`;
     const cur = byKey.get(k);
     if (cur) {
       if (!cur.phrase.split(' · ').includes(c.phrase)) cur.phrase += ` · ${c.phrase}`;
@@ -65,8 +66,10 @@ async function rankFromOverview(get, entity, categoryKey, week, mark) {
   return c && Number.isInteger(c.rank) && c.rank > 0 ? { rank: c.rank } : null;
 }
 
-async function loadHistory(get, key) {
-  return get(`/categories/${encodeURIComponent(key)}/history`, { weeks: 8, top: 1 });
+/** 에디션마다의 1위(26번까지). 저장소에는 줄인 값만 두고 그 주에는 다시 부르지 않는다 */
+export async function loadHistory(get, key) {
+  const r = await get(`/categories/${encodeURIComponent(key)}/history`, { weeks: 26, top: 3 }, 'sources', { reduce: toTimeline });
+  return { ...r, data: toTimeline(r.data) };
 }
 
 async function loadMethodology(get) {
@@ -165,6 +168,7 @@ export async function check(get, input, deps = {}) {
         expr: c.expr,
         phrase: String(c.phrase || EXPR[c.expr].label).slice(0, 40),
         ...(Number.isInteger(c.rank) && c.rank > 0 && c.rank <= 1000 ? { rank: c.rank } : {}),
+        ...(Number.isInteger(c.weeks) && c.weeks > 0 && c.weeks <= 200 ? { weeks: c.weeks } : {}),
       }))
     : null;
   let textCats = findCategoriesInText(text, cats);
@@ -174,7 +178,7 @@ export async function check(get, input, deps = {}) {
   if (!entity) {
     if (text.trim().length < 2) return { ok: false, code: 'empty', message: '문장을 붙여 넣어 주세요' };
     const spans = findExpressions(text);
-    claims = mergeClaims(spans.map((s) => ({ expr: s.expr, phrase: s.phrase, ...(s.rank != null ? { rank: s.rank } : {}) })));
+    claims = mergeClaims(spans.map((s) => ({ expr: s.expr, phrase: s.phrase, ...(s.rank != null ? { rank: s.rank } : {}), ...(s.weeks ? { weeks: s.weeks } : {}) })));
     endorsement = findEndorsement(text);
     const r = await resolveFromText(get, cats, text, spans);
     if (!r.entity) {
@@ -210,7 +214,7 @@ export async function check(get, input, deps = {}) {
   const mark = (r) => { if (r?.stale) stale = true; return r; };
 
   // 순위가 필요한 표현: 1위·올랐다·가장 인기(순위 문장)
-  const rankingNeeded = ['rank', 'rose', 'popular', 'most'].some((x) => needs.has(x));
+  const rankingNeeded = ['rank', 'rose', 'popular', 'most', 'streak'].some((x) => needs.has(x));
   let latest = null;
   if (rankingNeeded) {
     const r = mark(await loadRanking(get, category.key));
@@ -255,9 +259,12 @@ export async function check(get, input, deps = {}) {
       if (row && Number.isFinite(row.rank)) facts.ranking.rank = row.rank;
     }
   }
-  if (needs.has('rose') && facts.ranking) {
+  // 1위 이력: 「올랐다」의 방법론 버전, 「내내」 판정, 그리고 「1위」 문장이 언제부터 맞았는지의 띠
+  const topClaim = needs.has('streak') || claims.some((c) => c.expr === 'rank' && (c.rank ?? 1) === 1);
+  if ((needs.has('rose') && facts.ranking) || topClaim) {
     try {
       facts.history = mark(await loadHistory(get, category.key)).data;
+      facts.timeline = facts.history;
     } catch (e) {
       if (!(e instanceof ApiError || e instanceof BusyError)) throw e;
       facts.history = null;
@@ -276,6 +283,9 @@ export async function check(get, input, deps = {}) {
   }
   const rn = text ? regionNotice(text, claims) : null;
   if (rn) notices.push(rn);
+  const tl = topClaim && facts.timeline && facts.timeline.weeks.length ? facts.timeline : null;
+  const everTop = tl ? recordOf(tl, entity.id).count > 0 : false;
+  const cited = facts.ranking?.week_start || tl?.week_start;
   const sources = await loadSources(get, category.key);
   const nm = nextMethodologyNotice(facts.methodology, facts.ranking?.week_start);
   const edition = facts.ranking
@@ -291,6 +301,9 @@ export async function check(get, input, deps = {}) {
     methodologyNotice: nm,
     results,
     notices,
+    timeline: tl ? { ...tl, category: { key: category.key, name: category.name_ko } } : null,
+    status: everTop ? sentenceStatus(tl, entity.id, cited).state : null,
+    page: everTop ? `/s/${encodeURIComponent(category.key)}/${encodeURIComponent(entity.id)}${cited ? `?d=${cited}` : ''}` : `/c/${encodeURIComponent(category.key)}`,
     sources,
     source: SOURCE_LINE,
     claims,

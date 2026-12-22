@@ -1,4 +1,4 @@
-// 낱말 규칙으로 다섯 표현을 찾는다(LLM 없음). 겹치면 앞선 표현이 이긴다.
+// 낱말 규칙으로 여섯 표현을 찾는다(LLM 없음). 겹치면 앞선 표현이 이긴다.
 
 export const EXPR = {
   rank: { label: '1위', chip: '1위' },
@@ -6,10 +6,16 @@ export const EXPR = {
   all: { label: '모든 AI 가', chip: '모든 AI 가' },
   rose: { label: '올랐다', chip: '올랐다' },
   popular: { label: '가장 인기', chip: '가장 인기' },
+  streak: { label: '내내', chip: '내내' },
 };
 
 // 우선순위 순서. 앞의 것이 먼저 자리를 차지한다.
 const DEFS = [
+  {
+    // 「8주 연속」「두 달 내내」「줄곧」: 숫자가 있으면 그 주 수를 함께 읽는다
+    expr: 'streak',
+    re: /(?:(\d+)\s*(주|회|개\s*에디션|에디션|달|개월)\s*(?:째\s*)?(?:동안\s*)?(?:연속|내내|줄곧|계속)|(\d+)\s*(주|달|개월)\s*째|(?:한|두|세|몇)\s*달\s*(?:동안\s*)?(?:내내|연속|줄곧|계속)|줄곧|내내|연속(?:으로)?|계속해서|계속|한\s*번도\s*(?:안\s*바뀐|바뀌지\s*않은|놓치지\s*않은|내려오지\s*않은)|부동의)/g,
+  },
   {
     expr: 'popular',
     re: /(?:판매|매출|인기|선호도?|만족도|구매)\s*(?:순위\s*)?(?:\d+\s*위|1\s*등)|가장\s*인기(?:\s*(?:있는|많은))?|제일\s*인기|인기\s*(?:최고|짱)|소비자(?:가|들이)?\s*(?:가장\s*)?선호|가장\s*(?:좋은|뛰어난|훌륭한|맛있는)|제일\s*(?:좋은|맛있는|뛰어난)|최고의|가장\s*많이\s*(?:팔린|팔리는|판매)/g,
@@ -32,6 +38,13 @@ const DEFS = [
   },
 ];
 
+/** 「8주」「2달」을 에디션(주) 수로. 한 달은 네 에디션으로 본다 */
+function streakWeeks(num, unit) {
+  const n = Number(num);
+  if (!Number.isInteger(n) || n < 1) return null;
+  return /달|개월/.test(unit || '') ? n * 4 : n;
+}
+
 /**
  * @returns {{expr:string, phrase:string, start:number, end:number, rank?:number}[]} 문장 속 위치 순
  */
@@ -52,6 +65,10 @@ export function findExpressions(text) {
       if (def.expr === 'rank') {
         const n = m[1] ?? m[2] ?? m[3];
         item.rank = Number(n);
+      }
+      if (def.expr === 'streak') {
+        const w = streakWeeks(m[1] ?? m[3], m[2] ?? m[4]);
+        if (w) item.weeks = w;
       }
       out.push(item);
     }

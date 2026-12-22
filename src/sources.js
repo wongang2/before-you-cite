@@ -104,7 +104,7 @@ export async function loadSources(get, categoryKey) {
       const res = (await get(`/questions/${encodeURIComponent(qs.first.slug)}/results`, {}, 'sources', { reduce: reduceResults })).data;
       // 다른 에디션의 답을 섞어 보이지 않는다
       if (res.excerpt && res.week_start === cit.week_start) {
-        out.example = { question: res.question || qs.first.text, service: res.excerpt.service, excerpt: res.excerpt.text, citations: res.excerpt.citations };
+        out.example = { slug: qs.first.slug, question: res.question || qs.first.text, service: res.excerpt.service, excerpt: res.excerpt.text, citations: res.excerpt.citations };
       }
     }
   } catch (e) {

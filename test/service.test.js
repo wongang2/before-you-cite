@@ -40,10 +40,14 @@ test('붙여넣기: 이름·카테고리를 맞추고 표현마다 판정한다'
   assert.match(out.methodologyNotice, /7\.3/);
 });
 
-test('필요한 호출만 한다: 1위 문장은 순위표만, matrix·history 는 부르지 않는다', async () => {
+test('필요한 호출만 한다: 1위 문장은 순위표와 1위 이력, matrix 는 부르지 않는다', async () => {
   const get = fakeGet();
   await check(get, { text: '맘모스 1위' });
-  assert.ok(!get.calls.some((c) => c.endsWith('/matrix') || c.endsWith('/history')));
+  assert.ok(!get.calls.some((c) => c.endsWith('/matrix')));
+  assert.equal(get.calls.filter((c) => c.endsWith('/history')).length, 1);
+  const get3 = fakeGet();
+  await check(get3, { text: '맘모스 3위' });
+  assert.ok(!get3.calls.some((c) => c.endsWith('/history')), '1위가 아닌 순위 문장은 이력을 부르지 않는다');
   assert.ok(get.calls.some((c) => c.endsWith('/rankings')));
 });
 

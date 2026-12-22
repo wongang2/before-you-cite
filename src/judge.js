@@ -2,6 +2,7 @@
 // 정본: GenRank.com 「1위 표시 사용 규칙」(/mark), 이용약관 3조, 방법론.
 
 import { labelDate, shortDate, topic, pct, addDays } from './format.js';
+import { recordOf, runsOf, changesOf, methodChangesOf } from './timeline.js';
 
 export const SOURCE_LINE = '출처: GenRank.com';
 const CATEGORY_URL = 'https://www.genrank.com/ko-kr/c/';
@@ -9,6 +10,9 @@ const CATEGORY_URL = 'https://www.genrank.com/ko-kr/c/';
 export function categoryUrl(key) {
   return `${CATEGORY_URL}${encodeURIComponent(key)}`;
 }
+
+export const entityUrl = (slug) => `https://www.genrank.com/ko-kr/e/${encodeURIComponent(slug)}`;
+export const questionUrl = (slug) => `https://www.genrank.com/ko-kr/q/${encodeURIComponent(slug)}`;
 
 function majorOf(v) {
   const n = parseInt(String(v ?? '').split('.')[0], 10);
@@ -85,11 +89,11 @@ function base(expr, phrase) {
  *   f.sentence {hasCategory, hasEdition}
  */
 export function judge(claim, f) {
-  const fn = { rank: judgeRank, most: judgeMost, all: judgeAll, rose: judgeRose, popular: judgePopular }[claim.expr];
+  const fn = { rank: judgeRank, most: judgeMost, all: judgeAll, rose: judgeRose, popular: judgePopular, streak: judgeStreak }[claim.expr];
   const r = fn ? fn(claim, f) : base(claim.expr, claim.phrase);
   r.link = f.category?.key ? categoryUrl(f.category.key) : null;
   r.category = f.category?.name_ko || '';
-  r.edition = f.ranking?.week_start || f.matrix?.window?.to_week || null;
+  r.edition = f.ranking?.week_start || (claim.expr === 'streak' && f.timeline?.week_start) || f.matrix?.window?.to_week || null;
   r.copy = buildCopy(r, f);
   return r;
 }
@@ -138,7 +142,7 @@ function judgeRank(claim, f) {
   } else if (!f.sentence?.hasCategory || !f.sentence?.hasEdition) {
     r.verdict = 'fix';
     const miss = [!f.sentence?.hasCategory && '카테고리', !f.sentence?.hasEdition && '에디션 날짜'].filter(Boolean).join('와 ');
-    r.headline = `${k}위는 맞지만 ${miss}가 빠졌습니다(주최 표기 규칙)`;
+    r.headline = `${k}위는 맞지만 ${miss}가 빠졌습니다(GenRank.com 표기 규칙)`;
   } else {
     r.verdict = 'ok';
     r.headline = `${k}위 표기가 규칙에 맞습니다`;
@@ -263,6 +267,54 @@ function judgeRose(claim, f) {
     r.fixed = `${topic(name)} 지난 에디션 ${cat} ${prev}위에서 이번 에디션 ${rk}위로 내려갔습니다${chTail}`;
   }
   if (chNote) r.notes.push(chNote);
+  return r;
+}
+
+/** 「내내」「8주 연속」: 에디션마다의 1위를 한 줄로 세워 본다. 처음과 끝만 같은 문장을 잡는다 */
+function judgeStreak(claim, f) {
+  const r = base('streak', claim.phrase);
+  const tl = f.timeline;
+  const name = f.entity.name;
+  const cat = f.category.name_ko;
+  if (!tl || tl.weeks.length < 2) {
+    r.headline = `${cat} 의 지난 에디션 기록을 읽지 못했습니다`;
+    return r;
+  }
+  const rec = recordOf(tl, f.entity.id);
+  const n = tl.weeks.length;
+  const need = claim.weeks ? Math.min(claim.weeks, n) : n;
+  const from = labelDate(tl.weeks[0].week_start);
+  const cur = labelDate(tl.week_start);
+  r.numbers.push(`${from}부터 ${cur}까지 에디션 ${n}번 중 ${rec.count}번 1위`);
+  if (!rec.count) {
+    r.verdict = 'wrong';
+    r.headline = `이 기간에 ${cat} 1위였던 적이 없습니다`;
+    return r;
+  }
+  const seq = runsOf(tl).map((x) => (x.holder ? x.holder.name : '기록 없음'));
+  if (seq.length > 1) r.numbers.push(`1위 순서: ${seq.join(' → ')}`);
+  const nowText = rec.streak >= 2
+    ? `${topic(name)} ${labelDate(rec.since)} 에디션부터 ${cur} 에디션까지 ${rec.streak}회 연속 ${cat} GenRank.com 1위입니다`
+    : rec.now ? `${topic(name)} ${cat} GenRank.com 1위(${cur} 에디션)` : `${topic(name)} ${labelDate(rec.lastHit)} 에디션에서 ${cat} GenRank.com 1위였습니다`;
+  r.fixed = nowText;
+  if (claim.weeks && claim.weeks > n) {
+    r.verdict = 'na';
+    r.headline = `계산 방법 버전이 기록된 에디션이 ${n}번뿐이라 ${claim.weeks}번 연속은 확인할 수 없습니다. 확인되는 것은 ${rec.streak}회 연속입니다`;
+  } else if (rec.streak >= need) {
+    r.verdict = 'ok';
+    r.headline = `맞습니다. ${rec.streak}회 연속 1위입니다. 언제부터 언제까지인지 함께 적으세요`;
+  } else if (rec.first && rec.now) {
+    r.verdict = 'wrong';
+    r.headline = `처음과 끝은 1위지만 그사이 1위가 ${changesOf(tl).length}번 바뀌었습니다. 이어진 것은 최근 ${rec.streak}회입니다`;
+  } else if (rec.now) {
+    r.verdict = 'wrong';
+    r.headline = `지금은 1위지만 이어진 것은 최근 ${rec.streak}회입니다`;
+  } else {
+    r.verdict = 'wrong';
+    r.headline = `지금은 1위가 아닙니다. 마지막으로 1위였던 것은 ${labelDate(rec.lastHit)} 에디션입니다`;
+  }
+  const mc = methodChangesOf(tl);
+  if (mc) r.notes.push(`이 기간에 GenRank 의 계산 방법이 ${mc}번 바뀌었습니다. 1위가 바뀐 이유가 AI 답변인지 계산 방법인지는 이 기록만으로 나눌 수 없습니다.`);
   return r;
 }
 

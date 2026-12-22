@@ -1,7 +1,12 @@
-// Cloudflare Worker: /api/* 만 처리하고 나머지는 정적 화면(public/)을 돌려준다.
+// Cloudflare Worker: /api/* 와 화면(첫 화면, 분야, 문장, 달력)을 만들고 나머지는 정적 파일(public/)을 돌려준다.
 import { makeGetter, budgetUsed } from './cache.js';
 import { BusyError, ApiError } from './genrank.js';
-import { check, categoryNames, listCategories, searchNamesInCategory } from './service.js';
+import { check, categoryNames, listCategories, searchNamesInCategory, loadCategories, loadHistory } from './service.js';
+import { loadLedger, timelineFrom } from './ledger.js';
+import { TRACKED } from './tracked.js';
+import { homePage, categoryPage, sentencePage, indexPage, methodPage, notFoundPage, sitemap, layout, inputBlock, ORIGIN } from './pages.js';
+import { calendar, parseSaved } from './ics.js';
+import { sentenceStatus } from './timeline.js';
 import { messageForBusy, messageForCode } from './messages.js';
 
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
@@ -42,6 +47,9 @@ export async function handleApi(request, env, deps = {}) {
       try { body = await request.json(); } catch { return json({ ok: false, code: 'bad_request', message: '요청을 읽지 못했습니다' }, 400); }
       return json(await check(get, body && typeof body === 'object' ? body : {}));
     }
+    if (url.pathname === '/api/saved' && request.method === 'GET') {
+      return json(await savedStatus(url, env, get, new Date()));
+    }
     if (url.pathname === '/api/health') {
       return json({ ok: true, budget: await budgetUsed(env) });
     }
@@ -55,10 +63,78 @@ export async function handleApi(request, env, deps = {}) {
   }
 }
 
+const HTML = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300' };
+const html = (body, status = 200) => new Response(body, { status, headers: status === 200 ? HTML : { ...HTML, 'cache-control': 'no-store' } });
+const TRACKED_SET = new Set(TRACKED);
+const ogOf = (key) => (TRACKED_SET.has(key) ? `/og/${key}.jpg` : '/og/default.jpg');
+
+/** 한 분야의 1위 이력: 장부에 있으면 GenRank 를 부르지 않는다. 없으면 분야 목록에 있는 열쇠만 한 번 읽는다 */
+async function timelineOf(doc, get, key) {
+  const t = timelineFrom(doc, key);
+  if (t) return t;
+  const cat = (await loadCategories(get)).find((c) => c.key === key);
+  if (!cat) return null;
+  const { data } = await loadHistory(get, key);
+  if (!data.weeks.length || !data.holders.some(Boolean)) return null;
+  return { ...data, category: { key, name: cat.name_ko } };
+}
+
+const decode = (x) => { try { return decodeURIComponent(x); } catch { return ''; } };
+
+/** 화면 주소. 해당 없으면 null(정적 파일로 넘긴다) */
+export async function handlePage(request, env, deps = {}) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return null;
+  const url = new URL(request.url);
+  const path = url.pathname;
+  const m = /^\/(?:$|c\/?$|method\/?$|sitemap\.xml$|calendar\.ics$|robots\.txt$|c\/([^/]{1,120})\/?$|s\/([^/]{1,120})\/([^/]{1,80})\/?$)/.exec(path);
+  if (!m) return null;
+  if (path === '/robots.txt') return new Response(`User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${ORIGIN}/sitemap.xml\n`, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  const get = deps.get || makeGetter(env);
+  const now = deps.now ? deps.now() : new Date();
+  const doc = await loadLedger(env, get, now);
+  if (!doc) return html(layout({ title: '인용 전에', description: 'AI 추천 순위를 인용하는 문장을 GenRank.com 숫자와 맞춰 봅니다.', path: '/', body: `<section class="proof sub"><h1>인용 전에</h1><p class="say">지난 기록을 잠시 읽지 못했습니다. 문장은 지금 바로 맞춰 볼 수 있습니다.</p></section>${inputBlock()}` }), 200);
+  if (path === '/') return html(homePage(doc));
+  if (/^\/c\/?$/.test(path)) return html(indexPage(doc));
+  if (/^\/method\/?$/.test(path)) return html(methodPage(doc));
+  if (path === '/sitemap.xml') return new Response(sitemap(doc), { headers: { 'content-type': 'application/xml; charset=utf-8' } });
+  if (path === '/calendar.ics') return new Response(calendar(doc, parseSaved(url.searchParams.getAll('s'), doc), now), { headers: { 'content-type': 'text/calendar; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
+  try {
+    const key = decode(m[1] || m[2]);
+    const tl = key ? await timelineOf(doc, get, key) : null;
+    if (!tl) return html(notFoundPage(), 404);
+    if (m[1]) return html(categoryPage(tl, { og: ogOf(key) }));
+    const d = url.searchParams.get('d');
+    const page = sentencePage(tl, decode(m[3]), /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d : undefined, { og: ogOf(key) });
+    return page ? html(page) : html(notFoundPage(`${tl.category.name} 1위 기록에 그 이름이 없습니다.`), 404);
+  } catch (e) {
+    if (e instanceof BusyError) return html(notFoundPage(messageForBusy(e.reason, { retryAfter: e.retryAfter })), 503);
+    if (e instanceof ApiError) return html(notFoundPage(messageForCode(e.code)), e.status === 404 ? 404 : 502);
+    console.error('page error', e?.name, e?.message);
+    return html(notFoundPage('화면을 만드는 중 문제가 생겼습니다. 잠시 뒤 다시 열어 주세요.'), 500);
+  }
+}
+
+/** 문장함: 넣어 둔 문장(장부에 있는 분야)을 한 번에 다시 맞춘다. GenRank 를 부르지 않는다 */
+async function savedStatus(url, env, get, now) {
+  const doc = await loadLedger(env, get, now);
+  if (!doc) return { ok: false, message: '지난 기록을 읽지 못했습니다. 잠시 뒤 다시 열어 주세요.' };
+  const week = doc.weeks[doc.weeks.length - 1].week_start;
+  const items = [];
+  for (const raw of url.searchParams.getAll('s').slice(0, 20)) {
+    const [key, id, d] = String(raw).split('/');
+    const tl = await timelineOf(doc, get, key).catch(() => null);
+    const e = tl && tl.holders.find((h) => h && h.id === id);
+    const st = e ? sentenceStatus(tl, id, /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d : undefined) : null;
+    items.push(st ? { s: raw, state: st.state, brokeAt: st.brokeAt, now: tl.holders[tl.holders.length - 1]?.name || null } : { s: raw, state: 'unknown' });
+  }
+  return { ok: true, week, items };
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/')) return handleApi(request, env);
-    return env.ASSETS.fetch(request);
+    const page = await handlePage(request, env);
+    return page || env.ASSETS.fetch(request);
   },
 };

@@ -68,8 +68,8 @@ export function makeGetter(env, deps = {}) {
   async function cached(path, params = {}, kind = 'default', opt = {}) {
     const now = nowFn();
     const sorted = Object.keys(params).sort().map((k) => `${k}=${params[k]}`).join('&');
-    // v2: 1.1 에서 저장 값의 꼴이 바뀜(줄인 값). 저장 꼴을 바꾸면 이 접두를 올린다.
-    const key = `v2:${kstWeekStart(now)}:${path}?${sorted}`;
+    // v3: 1.2 에서 history 가 줄인 값(에디션마다의 1위)으로 바뀜. v2: 1.1 에서 저장 값의 꼴이 바뀜(줄인 값). 저장 꼴을 바꾸면 이 접두를 올린다.
+    const key = `v3:${kstWeekStart(now)}:${path}?${sorted}`;
     const isSunday = new Date(now.getTime() + 9 * 3600e3).getUTCDay() === 0;
     let fresh = kind === 'sources' ? FRESH_SECONDS.sources : isSunday ? SUNDAY_SECONDS : FRESH_SECONDS[kind] || FRESH_SECONDS.default;
 

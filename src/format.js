@@ -59,3 +59,25 @@ export function topic(name) {
 export function pct(part, whole) {
   return whole > 0 ? Math.round((part / whole) * 100) : 0;
 }
+
+/** 이름 + 이/가, 을/를 등: 받침을 모르면 둘 다 적는다 */
+export function josa(name, withB, noB) {
+  const b = hasBatchim(name);
+  return `${name}${b === null ? `${withB}(${noB})` : b ? withB : noB}`;
+}
+
+const DOW = ['일', '월', '화', '수', '목', '금', '토'];
+/** 2026-12-27 -> 12월 27일(일) */
+export function shortDateDow(ymd) {
+  const p = ymdParts(ymd);
+  return p ? `${p.m}월 ${p.d}일(${DOW[new Date(Date.UTC(p.y, p.m - 1, p.d)).getUTCDay()]})` : '';
+}
+/** 2026-12-27 -> 12.27 */
+export function dotDate(ymd) {
+  const p = ymdParts(ymd);
+  return p ? `${p.m}.${p.d}` : '';
+}
+
+const NUM = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
+/** 5 -> 다섯 (10 까지, 그 위는 숫자) */
+export const koNum = (n) => NUM[n] || String(n);
