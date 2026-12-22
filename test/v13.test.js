@@ -116,7 +116,7 @@ test('이름이 나온 줄마다 GenRank.com 분야 쪽 링크가 있고, 다시
   const rows = b.match(/<li><a href="\/c\/[^]*?<\/li>/g);
   assert.ok(rows.length >= 3);
   for (const r of rows) assert.match(r, /class="src" href="https:\/\/www\.genrank\.com\//);
-  assert.match(b, /id="pickcat" href="https:\/\/www\.genrank\.com\//);
+  assert.match(b, /id="picked"[^]*?출처: <a href="https:\/\/www\.genrank\.com\/ko-kr\/c\//);
   const since = JSON.parse(b.match(/data-since="([^"]+)"/)[1].replace(/&quot;/g, '"'));
   assert.deepEqual(since.map((x) => x[2]), [1, 2, 0]);
 });

@@ -1,6 +1,6 @@
 {
   "name": "before-you-cite",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "type": "module",
   "description": "인용 전에 (Before You Cite) - 보낸 글 속 AI 추천 1위 문장이 새 에디션마다 스스로 고쳐지게 하는 그림 한 줄",

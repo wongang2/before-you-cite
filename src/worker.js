@@ -117,7 +117,7 @@ export async function handlePage(request, env, deps = {}) {
   const now = deps.now ? deps.now() : new Date();
   const doc = await loadLedger(env, get, now);
   if (!doc) return html(layout({ title: '인용 전에', description: 'AI 추천 순위를 인용하는 문장을 GenRank.com 숫자와 맞춰 봅니다.', path: '/', body: `<section class="proof sub"><h1>인용 전에</h1><p class="say">지난 기록을 잠시 읽지 못했습니다. 문장은 지금 바로 맞춰 볼 수 있습니다.</p></section>${inputBlock()}` }), 200);
-  if (path === '/') return html(homePage(doc));
+  if (path === '/') return html(homePage(doc, (url.searchParams.get('c') || '').slice(0, 120)));
   if (/^\/c\/?$/.test(path)) return html(indexPage(doc));
   if (/^\/method\/?$/.test(path)) return html(methodPage(doc));
   if (path === '/sitemap.xml') return new Response(sitemap(doc), { headers: { 'content-type': 'application/xml; charset=utf-8' } });

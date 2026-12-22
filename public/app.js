@@ -22,7 +22,7 @@ function liveLine(d, i) { // src/pages.js 의 liveLine 과 같은 꼴
   const [long, holder, ok] = d.weeks[i];
   const date = long.replace(/\(.\)$/, '');
   const body = ok || !holder ? esc(d.name) : `<del>${esc(d.name)}</del> <ins>${esc(holder)}</ins>`;
-  const say = !holder ? `${date} 에디션은 기록이 없습니다` : i === 0 ? '글을 올린 날' : ok ? `${date}에 열면 그대로` : `${date}에 열면 고쳐져 있음`;
+  const say = !holder ? `${date} 에디션은 기록이 없습니다` : i === (d.from || 0) ? '글을 올린 날' : ok ? `${date}에 열면 그대로` : `${date}에 열면 고쳐져 있음`;
   return `<p class="live">「${esc(d.cat)} 1위 ${body}」</p><p class="when">${esc(say)} · 출처: GenRank.com</p>`;
 }
 function wireStrip(el) {
@@ -41,8 +41,8 @@ function wireStrip(el) {
   };
   // 견본 글은 처음 한 번 저절로 넘어간다: 올린 날부터 빨간 줄이 있는 에디션까지. 손대거나 움직임 줄이기면 멈춘다
   if (letter && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const end = cur; let i = 0;
-    pick(0);
+    const end = cur; let i = d.from || 0;
+    pick(i);
     play = setInterval(() => { if (++i > end) { clearInterval(play); return; } pick(i); }, 900);
   }
   const stop = () => clearInterval(play);
@@ -62,19 +62,29 @@ function wireStrip(el) {
 }
 document.querySelectorAll('.strip').forEach(wireStrip);
 
-// ---- 붙일 분야 고르기, 90개 문장 넘겨 보기 ----
-if ($('pick')) {
-  const picks = JSON.parse($('pick').dataset.picks);
-  const week = JSON.parse($('saveembed').dataset.save).d;
-  $('pick').addEventListener('change', () => {
-    const k = $('pick').value; const x = picks[k];
-    $('picked').firstElementChild.textContent = `「${x.c} 1위 ${x.n}」`;
-    $('pickcat').href = x.u; $('pickcat').textContent = `GenRank.com ${x.c}`; $('pickname').href = x.e; $('pickname').textContent = x.n;
-    $('copyembed').dataset.copy = x.h; $('copyembed').textContent = '붙일 HTML 복사';
-    $('saveembed').dataset.save = JSON.stringify({ k, c: x.c, i: x.i, n: x.n, d: week }); $('saveembed').textContent = '문장함에 넣기';
-    document.querySelector('#paste .copied')?.remove();
-  });
+// ---- 붙일 분야 고르기: 고르면 서버가 만든 그 분야의 첫 화면에서 두 조각만 가져와 바꾼다. 스크립트가 없으면 양식이 같은 주소를 연다 ----
+const PARTS = ['picked', 'scene'];
+let asked = 0;
+async function showCategory(key) {
+  const turn = ++asked;
+  const url = `/?c=${encodeURIComponent(key)}`;
+  PARTS.forEach((id) => $(id).setAttribute('aria-busy', 'true'));
+  let page = null;
+  try {
+    const r = await fetch(url);
+    if (r.ok) page = new DOMParser().parseFromString(await r.text(), 'text/html');
+  } catch { page = null; }
+  if (turn !== asked) return; // 그사이 다른 분야를 골랐다
+  PARTS.forEach((id) => $(id).removeAttribute('aria-busy'));
+  if (!page || !PARTS.every((id) => page.getElementById(id)) || page.getElementById('pick')?.value !== key) {
+    $('picked').innerHTML = '<p class="when">이 분야를 불러오지 못했습니다. 연결을 확인하고 다시 골라 주세요.</p>';
+    return;
+  }
+  PARTS.forEach((id) => { $(id).innerHTML = page.getElementById(id).innerHTML; });
+  $('scene').querySelectorAll('.strip').forEach(wireStrip);
+  history.replaceState(null, '', url);
 }
+if ($('pick')) $('pick').addEventListener('change', () => showCategory($('pick').value));
 // 다시 온 사람: 지난번에 본 에디션 뒤로 1위가 바뀐 분야 수를 맨 위 한 줄로. 본 에디션은 이 기기에만 적는다
 if ($('back')) {
   const since = JSON.parse($('back').dataset.since);
