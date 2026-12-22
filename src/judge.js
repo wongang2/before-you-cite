@@ -164,7 +164,7 @@ function judgeMost(claim, f) {
   const win = windowLabel(f.matrix.window);
   const other = maxOthers(f.matrix.rows, f.entity.id);
   r.numbers.push(`${win} AI 답변 ${trials}건 중 ${mentions}건에서 언급`);
-  r.notes.push('「1위」(지수 순위)와 「가장 많이 추천」(언급 횟수)은 다른 주장입니다. 지수는 AI 서비스마다 다른 가중치로 합친 점수입니다.');
+  r.notes.push('「1위」는 지수 순위이고, 여기서 센 것은 AI 답변에 이름이 나온 횟수입니다. 이름이 나왔다고 해서 추천했다는 뜻은 아닐 수 있습니다.');
   if (!other || mentions >= other.mentions) {
     const tie = other && mentions === other.mentions;
     r.verdict = 'fix';

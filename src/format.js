@@ -66,6 +66,16 @@ export function josa(name, withB, noB) {
   return `${name}${b === null ? `${withB}(${noB})` : b ? withB : noB}`;
 }
 
+/** 이름 + 으로/로. ㄹ받침과 숫자 1·2·4·5·7·8·9 뒤는 「로」, 읽는 법을 모르는 영문은 둘 다 적는다 */
+export function toward(name) {
+  const ch = String(name || '').trim().slice(-1);
+  if (/[0-9]/.test(ch)) return `${name}${'036'.includes(ch) ? '으로' : '로'}`;
+  const code = ch.charCodeAt(0);
+  if (!(code >= 0xac00 && code <= 0xd7a3)) return `${name}(으)로`;
+  const end = (code - 0xac00) % 28;
+  return `${name}${end === 0 || end === 8 ? '로' : '으로'}`;
+}
+
 const DOW = ['일', '월', '화', '수', '목', '금', '토'];
 /** 2026-12-27 -> 12월 27일(일) */
 export function shortDateDow(ymd) {

@@ -128,6 +128,11 @@ blockquote { margin: 8px 0; padding: 0; font: 400 16px/1.75 var(--serif); }
 
 .watch .struck small { float: none; display: block; padding: 0; }
 
+.struck li { display: flex; align-items: center; gap: 10px; }
+.struck li > a:first-child { flex: 1; min-width: 0; }
+.struck .src { flex: none; font: 13px var(--sans); color: var(--soft); text-decoration: underline; text-decoration-color: var(--rule); display: inline-flex; align-items: center; min-height: 44px; }
+.back { margin: 0; padding: 12px 0; border-bottom: 1px solid var(--rule); font-size: 15px; }
+
 /* 센 것 */
 .found h2 strong { font-weight: 800; }
 .ones { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); margin: 8px 0 16px -6px; }
@@ -140,7 +145,7 @@ blockquote { margin: 8px 0; padding: 0; font: 400 16px/1.75 var(--serif); }
 .struck a, .plain a { display: block; padding: 11px 0; font: 700 17px/1.5 var(--serif); text-decoration: none; }
 .struck a:hover, .plain a:hover { background: #f0ece3; }
 .struck .cat { font: 400 15px var(--sans); color: var(--soft); margin-right: 4px; }
-.struck small, .plain small { font: 13px var(--sans); color: var(--soft); float: right; padding-top: 3px; }
+.struck small, .plain small { font: 13px var(--sans); color: var(--soft); display: block; }
 .steady p { line-height: 1.9; }
 .runs ol { list-style: none; margin: 0 0 14px; padding: 0; }
 .runs li { border-top: 1px solid var(--rule); padding: 12px 0; display: flex; flex-wrap: wrap; column-gap: 12px; align-items: baseline; }

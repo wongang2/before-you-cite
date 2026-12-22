@@ -109,3 +109,27 @@ test('아무도 화면을 열지 않은 주에도 그림 요청 하나가 새 �
   assert.deepEqual(calls, [`/categories/${TRACKED[0]}/rankings`, '/categories']);
   assert.equal(JSON.parse(saved[LEDGER_KEY]).cats[TRACKED[0]].holders[2].gap, 1, '2위와의 점수 차도 같은 호출로 채운다');
 });
+
+test('이름이 나온 줄마다 GenRank.com 분야 쪽 링크가 있고, 다시 온 사람에게 보일 숫자가 첫 HTML 에 있다', async () => {
+  const doc = buildLedger([raw(['a3', 'b3', 'a3']), raw(['b2', 'b2', 'a4'], TRACKED[1], '가구')], 1);
+  const b = await (await page('/', doc)).text();
+  const rows = b.match(/<li><a href="\/c\/[^]*?<\/li>/g);
+  assert.ok(rows.length >= 3);
+  for (const r of rows) assert.match(r, /class="src" href="https:\/\/www\.genrank\.com\//);
+  assert.match(b, /id="pickcat" href="https:\/\/www\.genrank\.com\//);
+  const since = JSON.parse(b.match(/data-since="([^"]+)"/)[1].replace(/&quot;/g, '"'));
+  assert.deepEqual(since.map((x) => x[2]), [1, 2, 0]);
+});
+
+test('조사: 받침·ㄹ받침·숫자·영문 뒤의 「으로/로」', async () => {
+  const { toward } = await import('../src/format.js');
+  assert.deepEqual(['시몬스', '한샘', '서울', '4.2', '7.3', '5.0', 'IKEA'].map(toward), ['시몬스로', '한샘으로', '서울로', '4.2로', '7.3으로', '5.0으로', 'IKEA(으)로']);
+});
+
+test('GenRank.com 링크는 실제로 있는 꼴만 쓴다(분야·브랜드·질문·지수·규칙·방법론)', async () => {
+  const doc = buildLedger([raw(['a3', 'b3', 'a3']), raw(['b2', 'b2', 'a4'], TRACKED[1], '가구')], 1);
+  for (const p of ['/', '/c/', '/method']) {
+    const b = await (await page(p, doc)).text();
+    for (const [u] of b.matchAll(/https:\/\/www\.genrank\.com[^"' <&]*/g)) assert.match(u, /^https:\/\/www\.genrank\.com(\/ko-kr(\/[ceq]\/[^/]+)?|\/mark|\/methodology|\/)?$/, `${p} ${u}`);
+  }
+});

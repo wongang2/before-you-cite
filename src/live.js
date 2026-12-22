@@ -1,7 +1,7 @@
 // 살아 있는 문장: 보낸 글에 그림 한 장(<img>)으로 붙인다. 독자가 글을 열 때마다 서버가 최신 에디션으로 다시 그린다.
 // 쓴 날의 1위가 바뀌었으면 옛 이름에 빨간 줄을 긋고 지금 이름을 적는다. 순수 함수만 둔다.
 import { sentenceStatus } from './timeline.js';
-import { shortDate, labelDate, topic } from './format.js';
+import { shortDate, labelDate, topic, toward } from './format.js';
 import { SOURCE_LINE } from './judge.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -60,7 +60,7 @@ export function liveSvg(s) {
   const notes = liveNotes(s);
   const LH = 37;
   const H = 20 + lines.length * LH + notes.length * 21 + 14;
-  const alt = `${s.cat} 1위 ${s.ok || !s.now ? s.name : `${s.name}에서 ${s.now}(으)로 바뀜`}. ${notes.join('. ')}`;
+  const alt = `${s.cat} 1위 ${s.ok || !s.now ? s.name : `${s.name}에서 ${toward(s.now)} 바뀜`}. ${notes.join('. ')}`;
   const text = lines.map((l, i) => `<text x="20" y="${44 + i * LH}" class="q">${l.map(([t, c]) => (c === 'old' ? `<tspan class="cut"><tspan class="old">${esc(t)}</tspan></tspan>` : `<tspan${c ? ` class="${c}"` : ''}>${esc(t)}</tspan>`)).join('')}</text>`).join('');
   const small = notes.map((t, i) => `<text x="20" y="${H - 15 - (notes.length - 1 - i) * 21}" class="b">${esc(t)}</text>`).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(alt)}"><title>${esc(alt)}</title><style>.q{font:800 ${SIZE}px ${SERIF};fill:#17130f;white-space:pre}.cut{fill:#cf2417;text-decoration:line-through}.old{fill:#6f675d}.new{fill:#cf2417}.b{font:14px ${SANS};fill:#6a635a}</style><rect width="${W}" height="${H}" fill="#fbfaf7"/><path d="M20 .5H${W - 20}M20 ${H - 0.5}H${W - 20}" stroke="#17130f"/>${text}${small}</svg>`;

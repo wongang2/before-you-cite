@@ -69,10 +69,23 @@ if ($('pick')) {
   $('pick').addEventListener('change', () => {
     const k = $('pick').value; const x = picks[k];
     $('picked').firstElementChild.textContent = `「${x.c} 1위 ${x.n}」`;
+    $('pickcat').href = x.u; $('pickcat').textContent = `GenRank.com ${x.c}`; $('pickname').href = x.e; $('pickname').textContent = x.n;
     $('copyembed').dataset.copy = x.h; $('copyembed').textContent = '붙일 HTML 복사';
     $('saveembed').dataset.save = JSON.stringify({ k, c: x.c, i: x.i, n: x.n, d: week }); $('saveembed').textContent = '문장함에 넣기';
     document.querySelector('#paste .copied')?.remove();
   });
+}
+// 다시 온 사람: 지난번에 본 에디션 뒤로 1위가 바뀐 분야 수를 맨 위 한 줄로. 본 에디션은 이 기기에만 적는다
+if ($('back')) {
+  const since = JSON.parse($('back').dataset.since);
+  const now = since[since.length - 1][0];
+  let seen = null;
+  try { seen = localStorage.getItem('before-you-cite:seen'); localStorage.setItem('before-you-cite:seen', now); } catch { seen = null; }
+  const old = since.find((w) => w[0] === seen);
+  if (old && seen !== now) {
+    $('back').innerHTML = `지난번에는 ${esc(old[1])} 에디션을 보셨습니다. 그 뒤로 <a href="#fresh">${old[2]}개 분야의 1위가 바뀌었습니다</a>.`;
+    $('back').hidden = false;
+  }
 }
 if ($('when')) {
   const off = JSON.parse($('when').dataset.off);
