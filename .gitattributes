@@ -1,0 +1,4 @@
+# 스크립트로 만든 파일(노트, 공유 그림, 글자 모음)은 코드 비교 화면에서 접어 둔다
+public/notes/** linguist-generated=true
+public/og/** linguist-generated=true
+public/glyphs/** linguist-generated=true
