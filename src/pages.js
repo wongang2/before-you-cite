@@ -168,7 +168,7 @@ export function homePage(doc) {
 </section>
 ${watch.length ? `<section class="watch">
   <h2>근소한 1위는 ${near.all}번 중 ${near.changed}번, 바로 다음 에디션에 바뀌었습니다</h2>
-  <p>2위와 점수 차가 ${CLOSE}% 안쪽이던 1위를 센 숫자입니다. 차이가 그보다 컸던 1위는 ${far.all}번 중 ${far.changed}번 바뀌었습니다. 지금은 ${watch.length}곳이 근소합니다.${before.length ? ` 지난 에디션의 근소한 1위 ${before.length}곳 가운데 ${fell}곳이 이번에 바뀌었습니다.` : ''}</p>
+  <p>2위와 점수 차가 ${CLOSE}% 미만이던 1위를 센 숫자입니다. 차이가 그보다 컸던 1위는 ${far.all}번 중 ${far.changed}번 바뀌었습니다. 지금은 ${watch.length}곳이 근소합니다.${before.length ? ` 지난 에디션의 근소한 1위 ${before.length}곳 가운데 ${fell}곳이 이번에 바뀌었습니다.` : ''}</p>
   <ul class="struck">${watch.slice(0, 6).map((tl) => { const x = tl.holders[last]; return `<li><a href="${catPath(tl.category.key)}"><span class="cat">${esc(tl.category.name)} 1위</span> ${esc(x.name)} <small>2위 ${esc(x.second)}와 ${x.gap.toFixed(1)}% 차이</small></a></li>`; }).join('')}</ul>
   <p class="basis">${shortDateDow(addDays(week, 7))} 에디션에서 다시 셉니다. 지난 기록을 센 것이고 다음 1위를 맞히는 예측이 아닙니다. <a href="/method#close">세는 법</a></p>
 </section>

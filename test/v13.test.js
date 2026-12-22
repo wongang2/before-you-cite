@@ -90,3 +90,22 @@ test('붙일 HTML: 대체 글은 날짜가 들어 언제 읽어도 맞고, 이�
   assert.match(h, /1위\(2026년 10월 25일 에디션\)/);
   assert.match(h, /A&quot;B/);
 });
+
+test('아무도 화면을 열지 않은 주에도 그림 요청 하나가 새 에디션을 덧붙이고, 고쳐진 그림을 돌려준다', async () => {
+  _resetLedger();
+  const doc = buildLedger([raw(['a3', 'a3'])], 1); // 마지막 에디션 11월 1일
+  const saved = {};
+  const calls = [];
+  const env = { CACHE: { get: async (k) => saved[k] ?? (k === LEDGER_KEY ? JSON.stringify(doc) : null), put: async (k, v) => { saved[k] = v; } } };
+  const get = async (p) => {
+    calls.push(p);
+    return { data: p === '/categories' ? { categories: [{ key: TRACKED[0], name_ko: '매트', leaders: [{ id: 'c', slug: 'c-s', name: 'Eve & Co', score: 200 }, { id: 'a', slug: 'a-s', name: '가나', score: 198 }] }] } : { week_start: W(2), methodology_version: '7.3' } };
+  };
+  const r = await handlePage(new Request(`https://x.test/live/${TRACKED[0]}/a.svg?d=2026-10-25`), env, { get, now: () => new Date(`${W(2)}T06:00:00Z`) });
+  const b = await r.text();
+  assert.match(b, /class="cut"/);
+  assert.match(b, /Eve &amp; Co/);
+  assert.match(b, /2026년 11월 8일 에디션/);
+  assert.deepEqual(calls, [`/categories/${TRACKED[0]}/rankings`, '/categories']);
+  assert.equal(JSON.parse(saved[LEDGER_KEY]).cats[TRACKED[0]].holders[2].gap, 1, '2위와의 점수 차도 같은 호출로 채운다');
+});
