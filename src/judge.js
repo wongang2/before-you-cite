@@ -147,7 +147,7 @@ function judgeRank(claim, f) {
     r.verdict = 'ok';
     r.headline = `${k}위 표기가 규칙에 맞습니다`;
   }
-  r.notes.push('GenRank.com 이 추천·인증·보증·선정했다는 뜻으로 쓰지 않습니다. 그 에디션에 측정된 순위라는 사실만 적습니다.');
+  r.notes.push('GenRank.com이 추천·인증·보증·선정했다는 뜻으로 쓰지 않습니다. 그 에디션에 측정된 순위라는 사실만 적습니다.');
   return r;
 }
 
@@ -210,7 +210,7 @@ function judgeAll(claim, f) {
   }
   if (k === n) {
     r.verdict = 'fix';
-    r.headline = `AI 서비스 ${n}곳 모두에서 언급되긴 했지만, 답변 ${trials}건 중 ${mentions}건(약 ${pct(mentions, trials)}%)입니다. 「모든 AI 가 꼽았다」는 고쳐야 합니다`;
+    r.headline = `AI 서비스 ${n}곳 모두에서 언급되긴 했지만, 답변 ${trials}건 중 ${mentions}건(약 ${pct(mentions, trials)}%)입니다. 「모든 AI가 꼽았다」는 고쳐야 합니다`;
     r.fixed = `${topic(name)} ${win} 동안 측정한 AI 서비스 ${n}곳 모두에서 한 번 이상 언급됐습니다(답변 ${trials}건 중 ${mentions}건)`;
   } else if (k === 0) {
     r.verdict = 'wrong';
@@ -240,7 +240,7 @@ function judgeRose(claim, f) {
     r.headline = '지난 에디션과 비교할 수 없는 항목이라 「올랐다」를 쓸 수 없습니다';
     r.numbers.push(`이번 에디션 ${rk}위, 지난 에디션 순위 없음(새로 들어왔거나 비교 불가)`);
     r.fixed = `${topic(name)} ${cat} GenRank.com ${rk}위(${cur} 에디션)`;
-    r.notes.push('GenRank 는 지난 에디션 순위가 없으면 비교하지 않습니다. 변동 문장은 쓰지 않고 현재 순위만 적습니다.');
+    r.notes.push('GenRank는 지난 에디션 순위가 없으면 비교하지 않습니다. 변동 문장은 쓰지 않고 현재 순위만 적습니다.');
     return r;
   }
   const prevDate = labelDate(f.ranking.previous_week);
@@ -314,7 +314,7 @@ function judgeStreak(claim, f) {
     r.headline = `지금은 1위가 아닙니다. 마지막으로 1위였던 것은 ${labelDate(rec.lastHit)} 에디션입니다`;
   }
   const mc = methodChangesOf(tl);
-  if (mc) r.notes.push(`이 기간에 GenRank 의 계산 방법이 ${mc}번 바뀌었습니다. 1위가 바뀐 이유가 AI 답변인지 계산 방법인지는 이 기록만으로 구분할 수 없습니다.`);
+  if (mc) r.notes.push(`이 기간에 GenRank의 계산 방법이 ${mc}번 바뀌었습니다. 1위가 바뀐 이유가 AI 답변인지 계산 방법인지는 이 기록만으로 구분할 수 없습니다.`);
   return r;
 }
 
@@ -323,7 +323,7 @@ function judgePopular(claim, f) {
   const name = f.entity.name;
   const cat = f.category.name_ko;
   r.verdict = 'fix';
-  r.headline = `「${claim.phrase}」을 받쳐 주는 숫자가 없습니다. GenRank 는 판매·품질·선호가 아니라 AI 답변 속 언급을 잽니다`;
+  r.headline = `「${claim.phrase}」을 받쳐 주는 숫자가 없습니다. GenRank는 판매·품질·선호가 아니라 AI 답변 속 언급을 잽니다`;
   const row = (f.matrix?.rows || []).find((x) => x.id === f.entity.id);
   const other = row ? maxOthers(f.matrix.rows, f.entity.id) : null;
   const rk = f.ranking?.rank;
@@ -339,7 +339,7 @@ function judgePopular(claim, f) {
     r.headline = `${cat} 순위표에서 ${name} 을(를) 찾지 못했습니다`;
     r.verdict = 'na';
   }
-  r.notes.push('「판매 1위」「소비자가 선호」「가장 좋은」은 GenRank 에 뒷받침하는 필드가 없어 쓰지 않습니다.');
+  r.notes.push('「판매 1위」「소비자가 선호」「가장 좋은」은 GenRank에 뒷받침하는 필드가 없어 쓰지 않습니다.');
   return r;
 }
 

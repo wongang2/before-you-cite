@@ -186,7 +186,7 @@ export async function check(get, input, deps = {}) {
       return {
         ok: false,
         code: 'no_entity',
-        message: '문장에서 GenRank 에 있는 이름을 찾지 못했습니다',
+        message: '문장에서 GenRank에 있는 이름을 찾지 못했습니다',
         notices: regionNotice(text, claims) ? [regionNotice(text, claims)] : [],
         categoryGuess: guess ? { key: guess.key, name: guess.name_ko } : null,
         claims,
@@ -230,7 +230,7 @@ export async function check(get, input, deps = {}) {
   if (outside) notices.push(`${category.name_ko} 순위표 상위 100위 밖의 이름이라 이름 개요(GenRank.com)의 ${category.name_ko} 순위를 썼습니다. 올랐는지 비교할 지난 순위는 없습니다.`);
   if (outside) {
     const sim = similarRanked(latest && latest.rankings, entity);
-    if (sim) notices.push(`${category.name_ko} 순위표에 비슷한 이름 「${sim.name}」(${sim.rank}위)이 따로 있습니다. GenRank 는 두 이름을 다른 항목으로 잽니다. 그 이름을 뜻했다면 「${sim.name}」으로 다시 넣어 주세요.`);
+    if (sim) notices.push(`${category.name_ko} 순위표에 비슷한 이름 「${sim.name}」(${sim.rank}위)이 따로 있습니다. GenRank는 두 이름을 다른 항목으로 잽니다. 그 이름을 뜻했다면 「${sim.name}」으로 다시 넣어 주세요.`);
   }
 
   // 문장에 적힌 에디션 날짜가 최신이 아니면 그날 순위를 읽어 과거형으로 고친다
@@ -279,7 +279,7 @@ export async function check(get, input, deps = {}) {
     return judge(c, f);
   });
   if (endorsement) {
-    notices.push(`「${endorsement}」: GenRank.com 이 추천·인증·보증·선정했다는 뜻으로 쓰면 안 됩니다. 「GenRank.com 지수 기준」으로 고쳐 쓰세요.`);
+    notices.push(`「${endorsement}」: GenRank.com이 추천·인증·보증·선정했다는 뜻으로 쓰면 안 됩니다. 「GenRank.com 지수 기준」으로 고쳐 쓰세요.`);
   }
   const rn = text ? regionNotice(text, claims) : null;
   if (rn) notices.push(rn);

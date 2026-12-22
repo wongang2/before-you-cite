@@ -43,7 +43,7 @@ ${body}
 </main>
 <footer class="foot">
   <p><b>${SOURCE_LINE}</b> · 모든 숫자는 ${ext('https://www.genrank.com/ko-kr', 'GenRank.com')} 의 API 에서 옵니다.</p>
-  <p>「인용 전에」는 자체 규칙으로 판정하며, 그 결과는 GenRank.com 의 판단이나 보증이 아닙니다. AI 답변에 나온 이름으로 매긴 순위이고 품질이나 판매 순위가 아닙니다.</p>
+  <p>「인용 전에」는 자체 규칙으로 판정하며, 그 결과는 GenRank.com의 판단이나 보증이 아닙니다. AI 답변에 나온 이름으로 매긴 순위이고 품질이나 판매 순위가 아닙니다.</p>
 </footer>
 <script type="module" src="/app.js"></script>
 </body>
@@ -99,7 +99,7 @@ export function inputBlock(label = '내 문장 맞춰 보기', placeholder = '�
   <p>뉴스레터에 쓰려는 문장을 그대로 붙여 넣으세요. 이름, 순위, 「내내」 「올랐다」 「모든 AI」 같은 말을 GenRank.com 숫자와 맞춰 봅니다.</p>
   <textarea id="text" rows="2" maxlength="300" placeholder="${esc(placeholder)}" enterkeyhint="go"></textarea>
   <button id="go" class="go" type="button">맞춰 보기</button>
-  <p class="ex">눌러서 해 보기: <button type="button" data-text="모든 AI 가 꼽은 외식 프랜차이즈 1위 맘스터치">모든 AI 가 꼽은 외식 프랜차이즈 1위 맘스터치</button> <button type="button" data-text="동대문 엽기떡볶이는 외식 프랜차이즈 1위">동대문 엽기떡볶이는 외식 프랜차이즈 1위</button></p>
+  <p class="ex">눌러서 해 보기: <button type="button" data-text="모든 AI가 꼽은 외식 프랜차이즈 1위 맘스터치">모든 AI가 꼽은 외식 프랜차이즈 1위 맘스터치</button> <button type="button" data-text="동대문 엽기떡볶이는 외식 프랜차이즈 1위">동대문 엽기떡볶이는 외식 프랜차이즈 1위</button></p>
   <div id="out" aria-live="polite"></div>
 </section>`;
 }
@@ -141,7 +141,7 @@ ${inputBlock()}
     const ok = a && b && a.id === b.id;
     return `<a href="${catPath(tl.category.key)}" class="${ok ? 'ok' : 'no'}" title="${esc(tl.category.name)}: ${esc(a?.name || '기록 없음')}${ok ? ' 그대로' : ` → ${esc(b?.name || '기록 없음')}`}"><span class="vh">${esc(tl.category.name)}</span>1</a>`;
   }).join('')}</p>
-  <p>숫자 하나가 분야 하나입니다. 누르면 그 분야의 1위 기록이 열립니다. 그대로인 ${sv.ends.same}개 가운데 ${sv.ends.returned}개는 중간에 바뀌었다가 돌아온 1위입니다. AI 답변은 매주 달라지고 GenRank.com 은 그것을 매주 다시 잽니다. 그래서 인용하는 문장에는 에디션 날짜가 있어야 합니다.</p>
+  <p>숫자 하나가 분야 하나입니다. 누르면 그 분야의 1위 기록이 열립니다. 그대로인 ${sv.ends.same}개 가운데 ${sv.ends.returned}개는 중간에 바뀌었다가 돌아온 1위입니다. AI 답변은 매주 달라지고 GenRank.com은 그것을 매주 다시 잽니다. 그래서 인용하는 문장에는 에디션 날짜가 있어야 합니다.</p>
   <p class="basis">${labelDate(first)}~${labelDate(week)} ${nEd}개 에디션에서 ${sv.total}개 분야의 1위를 직접 셌습니다. <a href="/method">고른 기준과 세는 법</a></p>
 </section>
 <section class="fresh">
@@ -155,9 +155,9 @@ ${inputBlock()}
 </section>
 <section class="mine" id="mine">
   <h2>내 문장함</h2>
-  <div id="box"><p>보낸 문장을 넣어 두면 다시 열 때마다 최신 에디션과 맞춰 봅니다. 가입할 필요가 없고 이 기기에만 저장합니다.</p></div>
+  <div id="box"><p>보낸 문장을 넣어 두면 다시 열 때마다 최신 에디션과 맞춰 봅니다. 가입하지 않아도 되고, 문장은 이 기기에 저장합니다.</p></div>
   <p class="cal"><a class="act quiet" id="cal" href="webcal://before-you-cite.pages.dev/calendar.ics">달력에서 매주 받아 보기</a></p>
-  <p class="basis">달력 앱이 구독하는 주소입니다. 에디션이 나오는 일요일마다 1위가 바뀐 분야와 문장함에서 고칠 문장이 일정에 나옵니다.</p>
+  <p class="basis">달력 앱이 구독하는 주소입니다. 에디션이 나오는 일요일마다 1위가 바뀐 분야와 문장함에서 고칠 문장이 일정에 나옵니다. 문장함의 분야와 이름은 구독 주소에 담겨 전달되고 서버에 저장하지 않습니다.</p>
 </section>`;
   return layout({ title, description: desc, path: '/', body });
 }
@@ -190,7 +190,7 @@ export function categoryPage(tl, { og } = {}) {
   <ol>${runs.map((r, i) => (r.holder
     ? `<li class="${i === 0 ? 'now' : 'old'}"><a href="${sentencePath(tl.category.key, r.holder.id, r.to)}">「${esc(cat)} 1위 ${i === 0 ? esc(r.holder.name) : `<del>${esc(r.holder.name)}</del>`}」</a><span>${shortDate(r.from)}${r.count > 1 ? `~${shortDate(r.to)}` : ''} 에디션${i === 0 ? ', 지금도 맞음' : ''}</span>${ext(entityUrl(r.holder.slug), 'GenRank.com')}</li>`
     : `<li class="old"><span>${shortDate(r.from)} 기록 없음</span></li>`)).join('')}</ol>
-  ${methodChangesOf(tl) ? `<p class="basis">이 기간에 GenRank.com 의 계산 방법이 ${methodChangesOf(tl)}번 바뀌었습니다(띠의 점). 1위가 바뀐 이유가 AI 답변인지 계산 방법인지는 이 기록만으로 구분할 수 없습니다.</p>` : ''}
+  ${methodChangesOf(tl) ? `<p class="basis">이 기간에 GenRank.com의 계산 방법이 ${methodChangesOf(tl)}번 바뀌었습니다(띠의 점). 1위가 바뀐 이유가 AI 답변인지 계산 방법인지는 이 기록만으로 구분할 수 없습니다.</p>` : ''}
 </section>
 ${inputBlock(`${cat} 문장 맞춰 보기`, `예) ${holder ? `${topic(holder.name)} 내내 ${cat} 1위` : `${cat} 1위`}`)}`;
   return layout({ title, description: desc, path: catPath(tl.category.key), og: og || '/og/default.jpg', body });
@@ -259,26 +259,26 @@ export function methodPage(doc) {
 </section>
 <section class="prose">
   <h2>무엇을 셌나</h2>
-  <p>GenRank.com 의 가장 작은 분야(3단계) 가운데 국내 질문이 3개 이상인 곳을 질문이 많은 순서로 ${s.total}곳 골랐습니다. 기간은 ${labelDate(doc.weeks[0].week_start)}부터 ${labelDate(doc.weeks[doc.weeks.length - 1].week_start)}까지 에디션 ${doc.weeks.length}번입니다. 그전 에디션은 계산 방법 버전이 기록돼 있지 않아 뺐습니다. GenRank.com 의 모든 분야를 대표하는 숫자는 아닙니다.</p>
+  <p>GenRank.com의 가장 작은 분야(3단계) 가운데 국내 질문이 3개 이상인 곳을 질문이 많은 순서로 ${s.total}곳 골랐습니다. 기간은 ${labelDate(doc.weeks[0].week_start)}부터 ${labelDate(doc.weeks[doc.weeks.length - 1].week_start)}까지 에디션 ${doc.weeks.length}번입니다. 그전 에디션은 계산 방법 버전이 기록돼 있지 않아 뺐습니다. GenRank.com의 모든 분야를 대표하는 숫자는 아닙니다.</p>
   <h2>1위가 그대로였던 비율</h2>
   <ul>
     <li>다음 에디션에도 같은 1위: ${s.next.all}번 중 ${s.next.same}번(${pct(s.next.same, s.next.all)})</li>
     <li>네 에디션 뒤에도 같은 1위: ${s.four.all}번 중 ${s.four.same}번(${pct(s.four.same, s.four.all)})</li>
     <li>첫 에디션과 마지막 에디션의 1위가 같음: ${s.ends.all}곳 중 ${s.ends.same}곳. 이 가운데 ${s.ends.returned}곳은 중간에 바뀌었다가 돌아왔고, ${s.never}곳은 한 번도 안 바뀌었습니다.</li>
   </ul>
-  <p>GenRank.com 이 서로 다른 항목으로 집계하는 이름은 다른 이름으로 셌습니다.</p>
+  <p>GenRank.com이 서로 다른 항목으로 집계하는 이름은 다른 이름으로 셌습니다.</p>
   <h2>계산 방법이 바뀐 에디션</h2>
-  <p>GenRank.com 은 순위를 계산하는 방법에 버전을 붙여 공개합니다. 버전이 바뀐 에디션에서는 ${s.method.steps}번 중 ${s.method.changed}번(${pct(s.method.changed, s.method.steps)}), 그대로인 에디션에서는 ${s.noMethod.steps}번 중 ${s.noMethod.changed}번(${pct(s.noMethod.changed, s.noMethod.steps)}) 1위가 바뀌었습니다. 이 두 숫자만으로 1위가 바뀐 이유를 가를 수는 없습니다. 그래서 띠에 버전이 바뀐 에디션을 점으로 표시합니다. ${ext('https://www.genrank.com/methodology', 'GenRank.com 방법론')}</p>
+  <p>GenRank.com은 순위를 계산하는 방법에 버전을 붙여 공개합니다. 버전이 바뀐 에디션에서는 ${s.method.steps}번 중 ${s.method.changed}번(${pct(s.method.changed, s.method.steps)}), 그대로인 에디션에서는 ${s.noMethod.steps}번 중 ${s.noMethod.changed}번(${pct(s.noMethod.changed, s.noMethod.steps)}) 1위가 바뀌었습니다. 이 두 숫자만으로 1위가 바뀐 이유를 가를 수는 없습니다. 그래서 띠에 버전이 바뀐 에디션을 점으로 표시합니다. ${ext('https://www.genrank.com/methodology', 'GenRank.com 방법론')}</p>
   <h2>문장을 판정하는 규칙</h2>
   <ul>
-    <li>「1위」: 분야와 에디션 날짜가 함께 있어야 합니다. GenRank.com 의 ${ext('https://www.genrank.com/mark', '1위 표시 사용 규칙')}을 따릅니다.</li>
+    <li>「1위」: 분야와 에디션 날짜가 함께 있어야 합니다. GenRank.com의 ${ext('https://www.genrank.com/mark', '1위 표시 사용 규칙')}을 따릅니다.</li>
     <li>「내내」 「8주 연속」: 에디션마다의 1위를 한 줄로 세워 이어졌는지 봅니다.</li>
     <li>「올랐다」: 지난 에디션 순위와 견주고, 그사이 계산 방법이 바뀌었으면 함께 적습니다.</li>
-    <li>「모든 AI 가」 「가장 많이 추천」: AI 서비스마다 전체 답변 가운데 그 이름이 나온 답변이 몇 건인지 봅니다.</li>
+    <li>「모든 AI가」 「가장 많이 추천」: AI 서비스마다 전체 답변 가운데 그 이름이 나온 답변이 몇 건인지 봅니다.</li>
     <li>「가장 인기」 「판매 1위」: GenRank.com 에는 이 말을 받쳐 주는 숫자가 없습니다.</li>
   </ul>
   <h2>언제 다시 보나</h2>
-  <p>에디션은 일요일마다 나옵니다. 새 에디션이 나오면 ${s.total}곳의 1위를 GenRank API 로 다시 읽어 기록에 덧붙입니다. 화면과 분야 쪽, 문장 주소, 달력이 모두 이 기록을 씁니다.</p>
+  <p>에디션은 일요일마다 나옵니다. 새 에디션이 나오면 ${s.total}곳의 1위를 GenRank API로 다시 읽어 기록에 덧붙입니다. 화면과 분야 쪽, 문장 주소, 달력이 모두 이 기록을 씁니다.</p>
 </section>`;
   return layout({ title: '세는 법 | 인용 전에', description: `1위 문장을 어떻게 셌는지: 분야 ${s.total}곳, 에디션 ${doc.weeks.length}번, 고른 기준과 판정 규칙.`, path: '/method', body });
 }

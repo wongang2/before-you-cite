@@ -1,4 +1,4 @@
-// 화면 동작. GenRank 는 부르지 않고 이 서버의 /api/* 만 부른다. 이 파일이 없어도 서버가 만든 내용은 읽힌다.
+// 화면 동작. GenRank는 부르지 않고 이 서버의 /api/* 만 부른다. 이 파일이 없어도 서버가 만든 내용은 읽힌다.
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ORIGIN = location.origin;
@@ -96,7 +96,7 @@ async function drawBox() {
   const q = all.map((x) => `s=${encodeURIComponent(idOf(x))}`).join('&');
   const cal = $('cal');
   if (cal) cal.href = `webcal://${location.host}/calendar.ics${q ? `?${all.slice(0, 10).map((x) => `s=${encodeURIComponent(idOf(x))}`).join('&')}` : ''}`;
-  if (!all.length) { el.innerHTML = '<p>보낸 문장을 넣어 두면 다시 열 때마다 최신 에디션과 맞춰 봅니다. 가입할 필요가 없고 이 기기에만 저장합니다.</p>'; return; }
+  if (!all.length) { el.innerHTML = '<p>보낸 문장을 넣어 두면 다시 열 때마다 최신 에디션과 맞춰 봅니다. 가입하지 않아도 되고, 문장은 이 기기에 저장합니다.</p>'; return; }
   const row = (x, note) => `<li><a href="${linkOf(x)}">「${esc(x.c)} 1위 ${esc(x.n)}」${note}</a><button type="button" data-rm="${esc(idOf(x))}">빼기</button></li>`;
   el.innerHTML = `<ul>${all.map((x) => row(x, '<span>맞춰 보는 중</span>')).join('')}</ul>`;
   const r = await api(`/api/saved?${q}`);

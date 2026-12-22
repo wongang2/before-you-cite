@@ -2,9 +2,9 @@
 
 const MESSAGES = {
   WEEK_NOT_MEASURED: '그 주(에디션)에는 측정되지 않았습니다. 다른 에디션으로 다시 시도해 주세요.',
-  NOT_FOUND: '찾는 분야나 이름을 GenRank.com 에서 찾지 못했습니다.',
+  NOT_FOUND: '찾는 분야나 이름을 GenRank.com에서 찾지 못했습니다.',
   QUOTA_EXCEEDED: '오늘 조회 한도를 다 써서 자정(한국 시간) 뒤 다시 이용해 주세요.',
-  GENERIC: 'GenRank.com 에서 값을 받지 못했습니다. 잠시 뒤 다시 시도해 주세요.',
+  GENERIC: 'GenRank.com에서 값을 받지 못했습니다. 잠시 뒤 다시 시도해 주세요.',
 };
 
 /** @param {string|undefined} code @param {{retryAfter?:number}} [opt] */
@@ -27,6 +27,6 @@ export function messageForBusy(reason, opt = {}) {
     case 'nokey':
       return '서버 설정을 확인하는 중입니다. 잠시 뒤 다시 시도해 주세요.';
     default:
-      return 'GenRank.com 이 잠시 응답하지 않습니다. 잠시 뒤 다시 시도해 주세요.';
+      return 'GenRank.com이 잠시 응답하지 않습니다. 잠시 뒤 다시 시도해 주세요.';
   }
 }
