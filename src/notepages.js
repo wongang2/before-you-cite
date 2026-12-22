@@ -60,7 +60,7 @@ export function countedBlock(index) {
   const by = Object.entries(t.byService).filter(([, v]) => v.answers).sort((a, b) => b[1].noted / b[1].answers - a[1].noted / a[1].answers);
   const line = (head, [name, v]) => `${head} 곳은 ${esc(name)}입니다. ${v.answers}건 중 ${v.noted}건입니다.`;
   return `<section class="counted"><h2>이번 주에 센 것</h2>
-  <p>무작위 제품 추천 질문 ${t.questions}개에서 본문을 하나라도 읽은 AI 답 ${t.answers}건 가운데 ${sentence(t)}<br>${toldLine(t)}${by.length > 1 ? `<br>${line('가장 많은', by[0])}<br>${line('가장 적은', by.at(-1))}` : ''} <a class="nb" href="/method#notes">세는 법</a></p>
+  <p>무작위 제품 추천 질문 ${t.questions}개에서 근거로 든 글을 하나라도 확인한 AI 답 ${t.answers}건 가운데 ${sentence(t)}<br>${toldLine(t)}${by.length > 1 ? `<br>${line('가장 많은', by[0])}<br>${line('가장 적은', by.at(-1))}` : ''} <a class="nb" href="/method#notes">세는 법</a></p>
 </section>`;
 }
 
@@ -97,13 +97,15 @@ ${mine}
   return layout({ title: 'AI 답에 붙이는 각주 | 인용 전에', description: 'AI 답이 근거로 든 글에 글쓴이가 적어 둔 수수료·협찬 문구를 찾아, 인용문에 각주로 붙여 함께 복사합니다.', path: '/', body, wide: true });
 }
 
-export function notePage(index, note) {
+/** week: 지금 에디션. 자주 재지 않는 질문은 언제 잰 답인지 따로 알린다 */
+export function notePage(index, note, week = note.week) {
   const n = note.answers.filter((a) => byState(a, 'noted').length).length;
   const drawn = note.week === index?.week && index.questions.some((q) => q.slug === note.slug); // 공유 그림은 그 주 노트와 함께 그려 둔다
   const body = `<section class="ask">
   <p class="what"><a href="/">각주</a> / 질문</p>
   <h1 class="question">${esc(note.text)}</h1>
   ${picker(index, note)}
+  ${note.week < week ? `<p class="basis">이 질문은 매주 재지 않습니다. 가장 최근 답은 ${esc(labelDate(note.week))} 주에 나왔습니다.</p>` : ''}
   ${noteBlock(note)}
 </section>
 ${mine}
@@ -113,7 +115,7 @@ ${mine}
 
 /** 세는 법 맨 앞: 각주 */
 export function noteMethod(index) {
-  const row = (name, t) => (t ? `<li>${name} 질문 ${t.questions}개: 본문을 하나라도 읽은 AI 답 ${t.answers}건 중 ${sentence(t)} ${t.noted ? toldLine(t) : ''} 읽은 글 ${t.pages}개 중 문구가 있는 글 ${t.notedPages}개, 그중 블로그 글은 ${t.blogPages}개 중 ${t.blogNoted}개입니다.</li>` : '');
+  const row = (name, t) => (t ? `<li>${name} 질문 ${t.questions}개: 근거로 든 글을 하나라도 확인한 AI 답 ${t.answers}건 중 ${sentence(t)} ${t.noted ? toldLine(t) : ''} 읽은 글 ${t.pages}개 중 문구가 있는 글 ${t.notedPages}개, 그중 블로그 글은 ${t.blogPages}개 중 ${t.blogNoted}개입니다.</li>` : '');
   const by = (t) => Object.entries(t?.byService || {}).map(([n, v]) => `${esc(n)} ${v.answers}건 중 ${v.noted}건`).join(', ');
   const t = index?.totals;
   return `<section class="prose" id="notes">

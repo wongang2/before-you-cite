@@ -157,7 +157,7 @@ async function questionPage(slug, request, env, get, now, deps) {
     noteFor({ env, get, slug, week, fixed, fetchFn: deps.fetch, limits: deps.limits }),
     asset(env, request, '/notes/index.json'),
   ]);
-  return html(notePage(index, note));
+  return html(notePage(index, note, week));
 }
 
 const decode = (x) => { try { return decodeURIComponent(x); } catch { return ''; } };

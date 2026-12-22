@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { quoteOf, noteFrom, reduceAnswers, readableTargets, copyOf, matchQuestions } from '../src/notes.js';
 import { openArticles, safeTarget, makeNote, noteFor, LIMITS, UA } from '../src/open.js';
 import { handlePage, handleApi } from '../src/worker.js';
+import { notePage } from '../src/notepages.js';
 import { buildNotes, pageName } from '../scripts/build-notes.mjs';
 import { _resetLedger } from '../src/ledger.js';
 
@@ -81,6 +82,12 @@ test('답이 제휴 글이라고 스스로 알렸으면 화면과 복사 글에 
   }
   const { index } = buildNotes([result(['https://a.example.com/1'], { answer })], WEEK, () => ({ kind: 'commission', quote: NOTE_LINE }));
   assert.equal(index.totals.products.told, 1);
+});
+
+test('지난 주에 잰 답이면 언제 잰 답인지 따로 알린다', () => {
+  const note = noteFrom('q-one', reduceAnswers(result(['https://a.example.com/1'], { week: '2026-10-25' })), () => null);
+  assert.match(notePage({ week: WEEK, questions: [], featured: [] }, note, WEEK), /매주 재지 않습니다\. 가장 최근 답은 2026년 10월 25일 주/);
+  assert.ok(!notePage({ week: WEEK, questions: [], featured: [] }, { ...note, week: WEEK }, WEEK).includes('매주 재지 않습니다'));
 });
 
 test('질문 찾기: 두 글자부터, 노트가 있는 것을 앞에, 12개까지', () => {
