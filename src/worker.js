@@ -57,7 +57,8 @@ export async function handleApi(request, env, deps = {}) {
       return json(await savedStatus(url, env, get, new Date()));
     }
     if (url.pathname === '/api/questions' && request.method === 'GET') {
-      const [list, index] = await Promise.all([asset(env, request, '/notes/questions.json'), asset(env, request, '/notes/index.json')]);
+      const index = await asset(env, request, '/notes/index.json');
+      const list = await questionList(env, index);
       if (!list) return json({ ok: false, code: 'error', message: '질문 목록을 읽지 못했습니다. 잠시 뒤 다시 시도해 주세요.' }, 503);
       return json({ ok: true, items: matchQuestions(list, (url.searchParams.get('q') || '').slice(0, 60), new Set((index?.questions || []).map((q) => q.slug))) });
     }
@@ -125,12 +126,23 @@ async function asset(env, request, path) {
   } catch { return null; }
 }
 const SLUG = /^[\w-]{1,120}$/;
+let kept = { at: 0, list: null };
+/** 질문 찾기 목록(KV questions:v1). 목록 전체는 공개 파일로 두지 않는다. 없으면 미리 만든 질문만 */
+async function questionList(env, index = null) {
+  if (kept.list && Date.now() - kept.at < 600e3) return kept.list;
+  try {
+    const list = JSON.parse(await env.CACHE.get('questions:v1'));
+    if (list?.length) { kept = { at: Date.now(), list }; return list; }
+  } catch { /* 저장한 목록이 없거나 깨짐 */ }
+  return index?.questions.map((q) => [q.slug, q.text]) || null;
+}
+export const _resetQuestions = () => { kept = { at: 0, list: null }; };
 /** 목록에 있는 질문만 GenRank 를 부른다. 정적 노트가 있으면 목록을 읽지 않아도 된다 */
 async function questionOf(slug, env, request) {
   if (!SLUG.test(slug)) return { fixed: null, known: false };
   const fixed = await asset(env, request, `/notes/${slug}.json`);
   if (fixed?.answers) return { fixed, known: true };
-  const list = await asset(env, request, '/notes/questions.json');
+  const list = await questionList(env);
   return { fixed: null, known: !!list?.some(([s]) => s === slug) };
 }
 const latestWeek = (doc, now) => doc?.weeks?.at(-1)?.week_start || kstWeekStart(now);

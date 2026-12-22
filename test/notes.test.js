@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { quoteOf, noteFrom, reduceAnswers, readableTargets, copyOf, matchQuestions } from '../src/notes.js';
 import { openArticles, safeTarget, makeNote, noteFor, LIMITS, UA } from '../src/open.js';
-import { handlePage, handleApi } from '../src/worker.js';
+import { handlePage, handleApi, _resetQuestions } from '../src/worker.js';
 import { notePage } from '../src/notepages.js';
 import { buildNotes, pageName } from '../scripts/build-notes.mjs';
 import { _resetLedger } from '../src/ledger.js';
@@ -190,9 +190,10 @@ const built = buildNotes([result(['https://a.example.com/1', 'https://b.example.
 const files = {
   '/notes/index.json': built.index,
   '/notes/q-one.json': built.notes[0],
-  '/notes/questions.json': [['q-one', EVIL], ['no-note', '강아지 사료 추천해 줘']],
 };
-const env = () => ({ CACHE: kv(), ASSETS: { fetch: async (req) => { const f = files[new URL(req.url).pathname]; return f ? Response.json(f) : new Response('', { status: 404 }); } } });
+const LIST = [['q-one', EVIL], ['no-note', '강아지 사료 추천해 줘']];
+const listed = (list = LIST) => { _resetQuestions(); const c = kv(); if (list) c.m.set('questions:v1', JSON.stringify(list)); return c; };
+const env = (list) => ({ CACHE: listed(list), ASSETS: { fetch: async (req) => { const f = files[new URL(req.url).pathname]; return f ? Response.json(f) : new Response('', { status: 404 }); } } });
 const deps = (extra = {}) => ({ get: async () => { throw new Error('GenRank 를 부르면 안 된다'); }, now: () => new Date('2026-12-23T03:00:00Z'), ...extra });
 const open = async (path, extra, e = env()) => { _resetLedger(); return handlePage(new Request(`https://x.test${path}`), e, deps(extra)); };
 
@@ -209,6 +210,15 @@ test('첫 화면과 질문 쪽: 스크립트 없는 HTML 에 인용문과 각주
     assert.ok(!/undefined|NaN|\[object/.test(b), path);
   }
   assert.match(await (await open('/q/q-one')).text(), /<link rel="canonical" href="https:\/\/before-you-cite\.pages\.dev\/q\/q-one">/);
+});
+
+test('질문 목록은 서버 저장소에서만 읽고 찾은 것 12개까지만 내보낸다. 목록이 없으면 미리 만든 질문만 찾는다', async () => {
+  const find = async (q, e) => (await (await handleApi(new Request(`https://x.test/api/questions?q=${encodeURIComponent(q)}`), e, deps())).json()).items;
+  const many = Array.from({ length: 40 }, (_, i) => [`dog-${i}`, `강아지 사료 ${i}`]);
+  assert.equal((await find('사료', env(many))).length, 12);
+  assert.deepEqual((await find('사료', env(null))).length, 0);
+  assert.deepEqual((await find('매트리스', env(null))).map((x) => x.slug), ['q-one']);
+  assert.equal((await open('/notes/questions.json')), null, '목록 파일은 공개 주소에 없다');
 });
 
 test('옛 주소 302, /q 양식, 목록에 없는 질문은 GenRank 를 부르지 않고 404', async () => {

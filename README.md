@@ -36,16 +36,18 @@
 ```bash
 git clone https://github.com/wongang2/before-you-cite && cd before-you-cite
 npm install
-npm test                                              # 테스트 169건
+npm test                                              # 테스트 170건
 export GENRANK_API_KEY='본인 키'
 echo "GENRANK_API_KEY=$GENRANK_API_KEY" > .dev.vars     # git에 올라가지 않는 파일
 npx wrangler dev                                      # 첫 화면과 미리 만든 각주를 볼 수 있습니다.
 ```
 
-순위 문장 화면(`/rank`)까지 보려면 1위 기록을 한 번 만들어 넣습니다. 분당 30건 한도에 맞춰 약 3분 30초 걸립니다.
+미리 만든 254개 밖의 질문을 찾고 순위 문장 화면(`/rank`)까지 보려면 목록과 기록을 한 번 만들어 넣습니다. 분당 30건 한도에 맞춰 천천히 받습니다.
 
 ```bash
-node scripts/seed-ledger.mjs > ledger.json
+node scripts/seed-questions.mjs > questions.json      # 다른 질문 찾기 목록, 약 1분
+npx wrangler kv key put questions:v1 --path questions.json --binding CACHE --local
+node scripts/seed-ledger.mjs > ledger.json            # 1위 기록, 약 3분 30초
 npx wrangler kv key put ledger:v2 --path ledger.json --binding CACHE --local
 ```
 
@@ -192,7 +194,7 @@ npm run deploy:pages   # Pages (dist-pages를 만들고 올림)
 
 ## 출처와 이용 조건
 
-AI 답, 측정 주, 인용 주소, 순위의 출처는 GenRank.com입니다. 각주 문구의 출처는 각주마다 링크한 글입니다. 저장하는 것은 답에서 뽑은 한 문장, 글 제목, 주소, 문구뿐이고 답 전문과 글 본문은 저장하지 않습니다.
+AI 답, 측정 주, 인용 주소, 순위의 출처는 GenRank.com입니다. 각주 문구의 출처는 각주마다 링크한 글입니다. 저장하는 것은 답에서 뽑은 한 문장, 글 제목, 주소, 문구뿐이고 답 전문과 글 본문은 저장하지 않습니다. GenRank.com 질문 목록 전체도 저장소나 공개 주소에 두지 않습니다.
 GenRank.com은 주식회사 어크로스가 운영하며, 이 프로젝트는 GenRank.com이 추천·보증하는 서비스가 아닙니다.
 
 License: MIT

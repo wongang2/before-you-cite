@@ -1,5 +1,5 @@
-// 각주 노트를 만든다: public/notes/<질문>.json, index.json, questions.json
-//   node scripts/build-notes.mjs --bulk a.json [--bulk b.json] --pages <받아 둔 본문 폴더> --questions <전국 질문 목록> --out public/notes
+// 각주 노트를 만든다: public/notes/<질문>.json, index.json
+//   node scripts/build-notes.mjs --bulk a.json [--bulk b.json] --pages <받아 둔 본문 폴더> --out public/notes
 // --pages 를 주면 그 폴더만 읽고 새로 받지 않는다. --bulk 없이 질문 주소를 나열하면 GENRANK_API_KEY 로 답을 받는다.
 import { readFile, writeFile, mkdir, readdir, rm } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
@@ -113,13 +113,9 @@ async function main(argv) {
   // --first <질문 주소>: 첫 화면에 펼칠 질문을 손으로 정할 때
   if (opt.first && notes.some((x) => x.slug === opt.first)) index.featured = [opt.first, ...index.featured.filter((x) => x !== opt.first)].slice(0, 12);
   await mkdir(opt.out, { recursive: true });
-  for (const f of await readdir(opt.out)) if (f.endsWith('.json') && f !== 'questions.json') await rm(join(opt.out, f));
+  for (const f of await readdir(opt.out)) if (f.endsWith('.json')) await rm(join(opt.out, f));
   for (const n of notes) await writeFile(join(opt.out, `${n.slug}.json`), JSON.stringify(n));
   await writeFile(join(opt.out, 'index.json'), JSON.stringify(index));
-  if (opt.questions) {
-    const all = JSON.parse(await readFile(opt.questions, 'utf8'));
-    await writeFile(join(opt.out, 'questions.json'), JSON.stringify(Object.entries(all).filter(([s]) => /^[\w-]{1,120}$/.test(s)).map(([s, v]) => [s, v.text])));
-  }
   console.log(JSON.stringify({ notes: notes.length, featured: index.featured.length, totals: index.totals }, null, 1));
 }
 

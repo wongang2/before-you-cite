@@ -5,8 +5,8 @@
 - `src/notes.js` 답 줄이기, 인용문 고르기, 글 상태 네 가지, 복사할 글, 집계(순수 함수)
 - `src/open.js` 답이 근거로 든 글 열기(수·시간·크기 한도, 옮겨 가는 주소 확인), 그 자리에서 노트 만들기와 저장
 - `src/notepages.js` 첫 화면과 질문 화면(서버가 완성해 보냄)
-- `public/notes/` 미리 만든 노트 254개, 질문 목록, 집계. `public/og/q/` 질문마다의 공유 그림
-- `scripts/build-notes.mjs` 노트 다시 만들기
+- `public/notes/` 미리 만든 노트 254개와 집계. `public/og/q/` 질문마다의 공유 그림
+- `scripts/build-notes.mjs` 노트 다시 만들기, `scripts/seed-questions.mjs` 질문 찾기 목록(KV) 만들기
 
 **순위 문장과 공통**
 - `src/timeline.js` 에디션마다의 1위, 바뀐 횟수, 문장 상태, 모아 세기(순수 함수)
