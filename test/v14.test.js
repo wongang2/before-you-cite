@@ -46,10 +46,10 @@ test('?c= 로 고른 분야가 붙일 문장·복사할 HTML·견본 글에 함�
   for (const q of ['?c=none', '?c=%3Cscript%3E', '?c=']) assert.match(await home(q), new RegExp(`<option value="${TRACKED[0]}" selected>`));
 });
 
-test('고른 1위의 점수 차가 5% 미만이면 곧 바뀔 수 있다고, 아니면 5% 이상일 때의 횟수를 알린다', async () => {
-  assert.match(await home(`?c=${TRACKED[2]}`), /곧 바뀔 수 있는 1위입니다\.<\/strong> 2위 세차의 요정, 점수 차 1\.0%\. 이만큼 근소하던 1위는 4번 중 1번/);
+test('고른 1위의 점수 차가 5% 미만이면 근소한 1위라고, 아니면 5% 이상일 때의 횟수를 알린다', async () => {
+  assert.match(await home(`?c=${TRACKED[2]}`), /근소한 1위입니다\.<\/strong> 2위 세차의 요정, 점수 차 1\.0%\. 이만큼 근소하던 1위는 4번 중 1번/);
   const far = part(await home(`?c=${TRACKED[1]}`), 'picked', '</div>');
-  assert.doesNotMatch(far, /곧 바뀔 수 있는/);
+  assert.doesNotMatch(far, /근소한 1위입니다/);
   assert.match(far, /점수 차 20\.0%\. 5% 이상 앞서던 1위는 2번 중 2번/);
 });
 

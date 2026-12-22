@@ -136,7 +136,7 @@ function heroParts(tl, near, far) {
     : now.id === cited.id ? `${start} 1위도 ${shortDate(week)} 1위도 ${esc(now.name)}입니다. <strong>그사이 ${esc(cat)} 1위는 ${koNum(n)} 번 바뀌었습니다.</strong>`
       : `<strong>${start} 뒤로 ${esc(cat)} 1위는 ${koNum(n)} 번 바뀌었습니다.</strong>`;
   const odds = now.gap === undefined ? '' : now.gap < CLOSE
-    ? `<strong>곧 바뀔 수 있는 1위입니다.</strong> 2위 ${esc(now.second)}, 점수 차 ${now.gap.toFixed(1)}%. 이만큼 근소하던 1위는 ${near.all}번 중 ${near.changed}번, 바로 다음 에디션에 바뀌었습니다.`
+    ? `<strong>근소한 1위입니다.</strong> 2위 ${esc(now.second)}, 점수 차 ${now.gap.toFixed(1)}%. 이만큼 근소하던 1위는 ${near.all}번 중 ${near.changed}번, 바로 다음 에디션에 바뀌었습니다.`
     : `2위 ${esc(now.second)}, 점수 차 ${now.gap.toFixed(1)}%. ${CLOSE}% 이상 앞서던 1위는 ${far.all}번 중 ${far.changed}번, 바로 다음 에디션에 바뀌었습니다.`;
   const picked = `<p class="live">「${esc(cat)} 1위 ${esc(now.name)}」</p>
     <p class="when">${shortDate(week)} 에디션 · 출처: ${ext(categoryUrl(key), `GenRank.com ${cat}`)} · ${ext(entityUrl(now.slug), now.name)}</p>

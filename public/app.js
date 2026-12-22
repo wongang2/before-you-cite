@@ -188,7 +188,7 @@ function result(r, data) {
   const save = r.expr === 'rank' && r.verdict !== 'wrong' && data.timeline && data.status && data.status !== 'not_then';
   return `<article class="r ${esc(r.verdict)}"><h3>「<span>${esc(r.phrase)}</span>」</h3>
     <p class="v">${VERDICT[r.verdict] || ''}</p><p>${esc(r.headline.replace(/\.$/, ''))}.</p>
-    ${r.numbers.length ? `<ul class="nums">${r.numbers.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+    ${r.numbers.length ? `<ul class="nums">${r.numbers.map((n) => `<li>${esc(n)}</li>`).join('')}${data.category?.key ? `<li>출처: <a href="https://www.genrank.com/ko-kr/c/${encodeURIComponent(data.category.key)}" target="_blank" rel="noopener">GenRank.com ${esc(data.category.name)}</a></li>` : ''}</ul>` : ''}
     ${r.fixed ? `<p class="good">「${esc(r.fixed)}」</p><p class="acts"><button type="button" class="act" data-copy="${esc(r.copy + url)}">출처 붙여 복사</button>${save ? `<button type="button" class="act quiet" data-save="${esc(JSON.stringify({ k: data.category.key, c: data.category.name, i: data.entity.id, n: data.entity.name, d: r.edition }))}">내 문장함에 넣기</button>` : ''}</p>` : ''}
     ${r.notes.length ? `<details><summary>이유</summary>${r.notes.map((n) => `<p>${esc(n)}</p>`).join('')}</details>` : ''}</article>`;
 }
