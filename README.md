@@ -10,11 +10,11 @@
 |---|---|---|
 | ![첫 화면](docs/home.png) | ![문장 판정](docs/result.png) | ![문장 주소](docs/sentence.png) |
 
-> A proof sheet for sentences that quote GenRank.com rankings. "Tempur was the no. 1 mattress in AI answers all along": it was no. 1 on October 25 and on December 20, and the top spot changed five times in between. Before You Cite lines up every weekly edition, strikes the word that is wrong, gives a dated sentence that stays true, and keeps checking it every Sunday through a permalink, a saved list and a calendar feed. Source: GenRank.com.
+> A proof sheet for sentences that quote GenRank.com rankings. "Tempur was the no. 1 mattress in AI answers all along": it was no. 1 on October 25 and on December 20, and the top spot changed five times in between. Before You Cite lines up every weekly edition, strikes the word that is wrong, gives a dated sentence that stays true, and rechecks it against each new weekly edition through a permalink, a saved list and a calendar feed. Source: GenRank.com.
 
 ## 에디션 기록에서 찾은 사실
 
-GenRank.com은 매주 일요일 에디션을 냅니다. 90개 분야의 이력(2026년 10월 25일~12월 20일, 에디션 9번)을 이어 보니 이런 사실이 나왔습니다.
+GenRank.com은 매주 일요일 에디션을 냅니다. 90개 분야의 이력(2026년 10월 25일~12월 20일, 에디션 9번)을 이어 보니 이런 사실이 나왔습니다(12월 20일 에디션까지의 숫자이고, 화면의 숫자는 새 에디션마다 다시 셉니다).
 
 - 10월 25일의 1위 90개를 12월 20일에 견주면 **44개만 같았습니다.** 그 가운데 7개는 중간에 바뀌었다가 돌아온 것입니다.
 - 매트리스는 10월 25일에도 12월 20일에도 템퍼가 1위였습니다. **그사이 1위는 다섯 번 바뀌었습니다**(템퍼 → 시몬스 → 지누스 → 템퍼 → 시몬스 → 템퍼). 처음과 끝만 보면 「내내 1위」라고 쓰기 쉽습니다.
@@ -55,6 +55,13 @@ GenRank.com은 매주 일요일 에디션을 냅니다. 90개 분야의 이력(2
 - 일요일이 지나 첫 방문이 들어오면 순위표 한 건으로 새 에디션이 열렸는지 확인하고, 열렸으면 분야 목록 한 건(`/categories`의 상위 이름)으로 90개 분야의 새 1위를 덧붙입니다. **장부 갱신에 쓰는 GenRank 호출은 매주 두 건입니다.** 문장 판정과 출처 조회는 필요한 API를 따로 부릅니다.
 - 화면·분야 쪽·문장 주소·달력 요청은 이 장부의 값으로 처리하므로 방문이 몰려도 호출이 늘지 않습니다.
 
+## 써 보는 순서
+
+1. [첫 화면](https://before-you-cite.pages.dev)의 에디션 띠에서 11.1, 11.8, 11.22를 눌러 봅니다. 그 주의 1위로 문장이 고쳐집니다.
+2. 「내 문장 맞춰 보기」에 `템퍼는 8주 연속 매트리스 1위`를 넣고 「맞춰 보기」를 누릅니다. 「출처 붙여 복사」와 「내 문장함에 넣기」를 누릅니다.
+3. [11월 29일에 쓴 문장의 주소](https://before-you-cite.pages.dev/s/services-restaurant-brands/92d4f6d6-32e7-43f2-b647-3dc500a67c2c?d=2026-11-29)를 엽니다. 지금은 날짜 없이 쓸 수 없는 문장입니다.
+4. 첫 화면 아래 「내 문장함」에서 넣어 둔 문장을 확인하고 「달력에서 매주 받아 보기」를 누릅니다.
+
 ## 쓰는 GenRank API
 
 서버(Cloudflare Worker)의 함수 하나(`src/genrank.js`)만 GenRank를 부릅니다. 브라우저는 부르지 않습니다.
@@ -84,6 +91,7 @@ GenRank.com은 매주 일요일 에디션을 냅니다. 90개 분야의 이력(2
 ## 로컬 실행
 
 ```bash
+git clone https://github.com/wongang2/before-you-cite && cd before-you-cite
 npm install
 npm test                      # 단위 테스트
 echo 'GENRANK_API_KEY=<본인 키>' > .dev.vars   # git에 올라가지 않는 파일
@@ -140,6 +148,6 @@ npx wrangler dev
 ## 출처와 이용 조건
 
 모든 숫자는 GenRank.com에서 가져옵니다. 출처: GenRank.com
-GenRank 이름과 로고는 주식회사 어크로스의 상표이며, 이 프로젝트는 GenRank.com이 추천·보증하는 서비스가 아닙니다.
+GenRank.com은 주식회사 어크로스가 운영하며, 이 프로젝트는 GenRank.com이 추천·보증하는 서비스가 아닙니다.
 
 License: MIT
