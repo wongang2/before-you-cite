@@ -12,7 +12,7 @@
 
 ## 무엇을 찾았나
 
-블로그 글에는 「이 글에는 쇼핑 커넥트 상품이 포함되어 있으며, 상품 판매 시 크리에이터는 수수료를 받습니다」라고 적혀 있어도, 그 글을 근거로 든 AI 답에는 이 말이 대개 없습니다.
+블로그 글에 「이 글에는 쇼핑 커넥트 상품이 포함되어 있으며, 상품 판매 시 크리에이터는 수수료를 받습니다」라고 적혀 있어도, 그 글을 근거로 든 AI 답에는 이 말이 대개 없습니다.
 
 **무작위로 뽑은 제품 추천 질문 146개에서, 근거로 든 글을 확인한 AI 답 701건 가운데 286건(41%)이 수수료나 협찬을 스스로 밝힌 글을 근거로 들었습니다.** 서비스 추천 질문 68개에서는 357건 가운데 38건(11%)입니다.
 
@@ -42,7 +42,7 @@ echo "GENRANK_API_KEY=$GENRANK_API_KEY" > .dev.vars     # git에 올라가지 �
 npx wrangler dev                                      # 첫 화면과 미리 만든 각주를 볼 수 있습니다.
 ```
 
-미리 만들어 둔 질문 254개 말고 다른 질문도 찾고, 순위 문장을 붙이는 화면(`/rank`)도 보려면 목록과 기록을 한 번 만들어 넣습니다. 분당 30건 한도에 맞춰 천천히 받습니다.
+미리 만들어 둔 질문 254개 말고 다른 질문도 찾고, 순위 문장을 붙이는 화면(`/rank`)도 보려면 목록과 기록을 한 번 만들어 넣습니다. 대회에 등록한 계정의 분당 30건 한도에 맞춰 천천히 받습니다. 등록하지 않은 계정이나 일요일에는 한도가 더 낮아 중간에 멈출 수 있습니다.
 
 ```bash
 node scripts/seed-questions.mjs > questions.json      # 다른 질문을 찾을 때 쓰는 목록, 약 1분
@@ -85,7 +85,7 @@ AI 답을 복사하면 근거가 된 글의 광고 표시는 따라오지 않습
 출처: GenRank.com
 ```
 
-위 각주의 글은 카멜마운트가 아니라 다른 제품의 후기입니다. 그래서 각주가 답 전체의 근거 글을 가리킨다는 말을 화면과 복사한 글에 늘 함께 적습니다.
+각주 1의 글은 카멜마운트가 아니라 다른 제품의 후기입니다. 그래서 각주가 답 전체의 근거 글을 가리킨다는 말을 화면과 복사한 글에 늘 함께 적습니다.
 
 **다시 여는 이유.** 새 측정 결과가 나오면 AI 답이 근거로 드는 글이 달라질 수 있습니다. 인용문을 문장함에 넣어 두면, 새 측정 주의 결과가 나왔을 때 답이 새로 근거로 든 글이 몇 개인지 알려 줍니다. 저장은 그 기기에만 하고 가입은 없습니다.
 
@@ -118,7 +118,7 @@ GenRank.com 자료에는 답이 근거로 든 글의 주소까지만 있습니�
 |---|---|
 | 색 | 종이 `#fbfaf7`, 먹 `#17130f`, 빨간 연필 `#cf2417`, 흐린 먹 `#6a635a` |
 | 글꼴 | 글에 실릴 문장은 나눔명조, 안내와 단추는 기기의 기본 고딕 |
-| 휴대폰 (한 단) | 제목 → 질문 고르기 → 인용문과 각주 → 복사 단추. 390×844에서 여기까지 스크롤 없이 보입니다 |
+| 휴대폰 (한 단) | 제목 → 질문 고르기 → 인용문과 각주 → 복사 단추. 390×844에서 첫 화면은 여기까지 스크롤 없이 보입니다 |
 | 넓은 화면 (960px부터 두 단) | 왼쪽에서 고르고 오른쪽 종이에서 읽고 복사 |
 | 움직임 | 각주 번호가 하나씩 적힙니다. 「동작 줄이기」 설정이면 움직이지 않습니다 |
 
@@ -163,6 +163,8 @@ GenRank.com 자료에는 답이 근거로 든 글의 주소까지만 있습니�
 
 [/rank](https://before-you-cite.pages.dev/rank)에서는 「AI 추천 1위」 문장을 그림으로 만들어 글에 붙입니다. 글을 보낸 뒤 1위가 바뀌었을 때 독자가 그림을 새로 불러오면 옛 이름에 빨간 줄이 그어져 보입니다. 그림을 미리 저장하는 메일 앱에서는 예전 그림이 남을 수 있습니다. 「내내 1위」「모든 AI가」 같은 문장을 순위 기록과 맞춰 보는 칸도 여기에 있습니다. 붙인 글 견본은 [/example](https://before-you-cite.pages.dev/example)입니다.
 
+## English
+
 > Before You Cite adds footnotes to quotes from AI answers. When an AI recommends a product, the articles it relied on often carry a disclosure such as "I earn a commission". Most answers leave that line out. This tool opens the cited articles, finds the sentence the author wrote, and copies it together with the quote. AI answers and citations: GenRank.com.
 
 ## 써 보는 순서
@@ -191,7 +193,7 @@ npm run deploy:pages   # Pages (dist-pages를 만들고 올림)
 |---|---|---|
 | 기획 | OpenAI GPT(Codex), Google Gemini, Anthropic Claude | 쓰는 사람과 방향을 두고 의견을 따로 받아 비교했습니다. 2.0의 각주 형식은 GPT의 제안입니다 |
 | 제작 | Anthropic Claude Code(Claude Sonnet 5.5·5.6, Claude Opus 5.5·5.6) | 문구 규칙, 서버, 화면, 테스트, 배포 설정, 이 README |
-| 검증 | Anthropic Claude Opus 5.5·5.6, OpenAI GPT(Codex), Google Gemini | 찾은 문구 48건을 원문 문장과 대조했고 모두 실제 수수료·협찬 표시였습니다(제작에 쓴 Claude가 읽음). 설명을 공모 규정과 대조했습니다 |
+| 검증 | Anthropic Claude Opus 5.5·5.6, OpenAI GPT(Codex), Google Gemini | 찾은 문구 48건을 원문 문장과 대조했고 모두 실제 수수료·협찬 표시였습니다(제작에 쓴 Claude가 읽음). 제출 설명이 공모 규정에 맞는지 살폈습니다 |
 
 서비스가 돌 때는 언어 모델을 부르지 않습니다.
 
@@ -199,7 +201,7 @@ npm run deploy:pages   # Pages (dist-pages를 만들고 올림)
 
 ## 출처와 이용 조건
 
-AI 답, 측정 주, 인용 주소, 순위의 출처는 GenRank.com입니다. 각주 문구의 출처는 각주마다 링크한 글입니다. 저장하는 것은 답에서 뽑은 한 문장, 글 제목, 주소, 문구뿐이고 답 전문과 글 본문은 저장하지 않습니다. GenRank.com 질문 목록 전체도 저장소나 공개 주소에 두지 않습니다.
+AI 답, 측정 주, 인용 주소, 순위의 출처는 GenRank.com입니다. 각주 문구의 출처는 각주마다 링크한 글입니다. 각주 노트에는 답에서 뽑은 한 문장, 글 제목, 주소, 문구만 저장하고 답 전문과 글 본문은 저장하지 않습니다. 그 밖에 서버 저장소에 질문 찾기 목록과 분야별 1위 기록을 둡니다. GenRank.com 질문 목록 전체도 저장소나 공개 주소에 두지 않습니다.
 GenRank.com은 주식회사 어크로스가 운영하며, 이 프로젝트는 GenRank.com이 추천·보증하는 서비스가 아닙니다.
 
 License: MIT

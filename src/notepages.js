@@ -27,7 +27,7 @@ function answerBlock(note, a, i, on) {
   return `<article class="answer${on ? ' on' : ''}" id="a${i}">
   <div class="sheet">
     <p class="quote">「${tight(esc(a.quote))}」${noted.slice(0, 3).map((_, k) => `\u2060<sup${delay(k + 1)}>${SUP[k]}</sup>`).join('')}</p>
-    <p class="who">${esc(a.name)}의 답 · 측정 주 ${esc(labelDate(note.week))} · <a href="${esc(questionUrl(note.slug))}" target="_blank" rel="noopener">GenRank.com 질문 원문</a></p>
+    <p class="who">${esc(a.name)}의 답 · 측정 주 ${esc(labelDate(note.week))} · 출처: <a href="${esc(questionUrl(note.slug))}" target="_blank" rel="noopener">GenRank.com 질문 원문</a></p>
     ${footnotes(a)}
     ${noted.length && a.told ? `<p class="rest told">${TOLD_LINE}</p>` : ''}${restLine(a) ? `<p class="rest">${restLine(a)}</p>` : ''}
   </div>
@@ -89,7 +89,7 @@ function picker(index, note) {
 export function noteHome(index, note) {
   const body = `<section class="ask">
   <p class="what">AI 답을 뉴스레터에 옮기는 편집자가 씁니다</p>
-  <h1>AI가 빼고 말한 한 줄을<br>각주로 붙입니다</h1>
+  <h1>AI 답에 빠진 한 줄을<br>각주로 붙입니다</h1>
   ${note ? `${picker(index, note)}\n  ${noteBlock(note)}` : '<p class="nothing">각주 노트를 지금 읽지 못했습니다. 잠시 뒤 다시 열어 주세요.</p>'}
 </section>
 ${countedBlock(index)}
