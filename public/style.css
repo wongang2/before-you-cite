@@ -226,3 +226,6 @@ html:not(.js) .answer { margin-bottom: 28px; }
   .wide .who, .wide .notes { font-size: 14.5px; }
 }
 .acts + .rest { margin: -4px 0 10px; }
+.act[hidden] { display: none; }
+.counted h2 { font-size: clamp(23px, 6vw, 30px); line-height: 1.45; word-break: keep-all; }
+.counted p { line-height: 1.8; }

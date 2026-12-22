@@ -31,7 +31,7 @@ function answerBlock(note, a, i, on) {
     ${footnotes(a)}
     ${noted.length && a.told ? `<p class="rest told">${TOLD_LINE}</p>` : ''}${restLine(a) ? `<p class="rest">${restLine(a)}</p>` : ''}
   </div>
-  <p class="acts"><button type="button" class="act" data-copy="${esc(copy.text)}" data-html="${esc(copy.html)}">각주까지 복사</button><button type="button" class="act quiet" data-save="${esc(JSON.stringify(save))}">문장함에 넣기</button></p>
+  <p class="acts"><button type="button" class="act" data-copy="${esc(copy.text)}" data-html="${esc(copy.html)}">각주까지 복사</button><button type="button" class="act quiet" data-save="${esc(JSON.stringify(save))}">문장함에 넣기</button><button type="button" class="act quiet" data-share="${esc(copy.text)}" hidden>보내기</button></p>
   ${noted.length ? `<p class="rest">${SCOPE_LINE}</p>` : ''}
 </article>`;
 }
@@ -60,8 +60,18 @@ export function countedBlock(index) {
   if (!t?.answers) return '';
   const by = Object.entries(t.byService).filter(([, v]) => v.answers).sort((a, b) => b[1].noted / b[1].answers - a[1].noted / a[1].answers);
   const line = (head, [name, v]) => `${head} 곳은 ${esc(name)}입니다. ${v.answers}건 중 ${v.noted}건입니다.`;
-  return `<section class="counted"><h2>이번 주에 센 것</h2>
-  <p>무작위 제품 추천 질문 ${t.questions}개에서 근거로 든 글을 하나라도 확인한 AI 답 ${t.answers}건 가운데 ${sentence(t)}<br>${toldLine(t)}${by.length > 1 ? `<br>${line('가장 많은', by[0])}<br>${line('가장 적은', by.at(-1))}` : ''} <a class="nb" href="/method#notes">세는 법</a></p>
+  return `<section class="counted"><h2>AI 제품 추천 답 ${t.answers}건 중 ${t.noted}건이 수수료·협찬 글을 근거로 들었습니다</h2>
+  <p>${toldLine(t)}${by.length > 1 ? `<br>${line('가장 많은', by[0])}<br>${line('가장 적은', by.at(-1))}` : ''} </p>
+  <p class="basis">무작위로 뽑은 질문 ${t.questions}개, 근거로 든 글을 하나라도 확인한 답만 셈 · 측정 주 ${esc(labelDate(index.week))} · 출처: <a href="https://www.genrank.com/ko-kr" target="_blank" rel="noopener">GenRank.com</a> · <a class="nb" href="/method#notes">세는 법</a></p>
+</section>`;
+}
+/** 질문마다의 주소와 GenRank.com 원문: 분야가 겹치지 않는 질문 */
+function questionList(index, max = 8) {
+  const by = new Map((index?.questions || []).map((q) => [q.slug, q]));
+  const list = (index?.featured || []).map((s) => by.get(s)).filter(Boolean).slice(0, max);
+  if (!list.length) return '';
+  return `<section class="runs"><h2>수수료·협찬 글이 근거에 든 질문</h2>
+  <ol>${list.map((q) => `<li><a href="${notePath(q.slug)}">「${esc(q.text)}」</a><span>답 ${q.answers}개, 수수료·협찬을 밝힌 글 ${q.noted}개</span><a href="${esc(questionUrl(q.slug))}" target="_blank" rel="noopener">GenRank.com 원문</a></li>`).join('')}</ol>
 </section>`;
 }
 
@@ -93,6 +103,7 @@ export function noteHome(index, note) {
   ${note ? `${picker(index, note)}\n  ${noteBlock(note)}` : '<p class="nothing">각주 노트를 지금 읽지 못했습니다. 잠시 뒤 다시 열어 주세요.</p>'}
 </section>
 ${countedBlock(index)}
+${questionList(index)}
 ${mine}
 <section><p class="to-rank"><a href="/rank">순위를 옮기는 문장도 맞춰 봅니다</a></p></section>`;
   return layout({ title: 'AI 답에 붙이는 각주 | 인용 전에', description: 'AI 답이 근거로 든 글에 글쓴이가 적어 둔 수수료·협찬 문구를 찾아, 인용문에 각주로 붙여 함께 복사합니다.', path: '/', body, wide: true });

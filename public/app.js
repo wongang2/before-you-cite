@@ -134,6 +134,9 @@ const idOf = (x) => (x.t === 'q' ? `q/${x.q}/${x.m}` : `${x.k}/${x.i}/${x.d || '
 const linkOf = (x) => `/s/${encodeURIComponent(x.k)}/${encodeURIComponent(x.i)}${x.d ? `?d=${x.d}` : ''}`;
 const day = (ymd) => { const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(ymd || ''); return m ? `${+m[1]}월 ${+m[2]}일` : ''; };
 
+// 기기의 「공유」로 메모·메일·메신저에 바로 넘긴다. 이 기능이 있는 기기에서만 단추가 보인다
+if (navigator.share) for (const b of document.querySelectorAll('[data-share]')) b.hidden = false;
+
 document.addEventListener('click', async (e) => {
   const c = e.target.closest('[data-copy]');
   if (c) {
@@ -147,6 +150,8 @@ document.addEventListener('click', async (e) => {
     }
     return;
   }
+  const sh = e.target.closest('[data-share]');
+  if (sh) { try { await navigator.share({ text: sh.dataset.share }); } catch { /* 닫음 */ } return; }
   const s = e.target.closest('[data-save]');
   if (s) {
     const x = JSON.parse(s.dataset.save);

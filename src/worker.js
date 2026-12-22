@@ -142,7 +142,7 @@ async function questionOf(slug, env, request) {
   if (!SLUG.test(slug)) return { fixed: null, known: false };
   const fixed = await asset(env, request, `/notes/${slug}.json`);
   if (fixed?.answers) return { fixed, known: true };
-  const list = await questionList(env);
+  const list = await questionList(env, await asset(env, request, '/notes/index.json'));
   return { fixed: null, known: !!list?.some(([s]) => s === slug) };
 }
 const latestWeek = (doc, now) => doc?.weeks?.at(-1)?.week_start || kstWeekStart(now);
