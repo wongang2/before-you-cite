@@ -314,7 +314,7 @@ function judgeStreak(claim, f) {
     r.headline = `지금은 1위가 아닙니다. 마지막으로 1위였던 것은 ${labelDate(rec.lastHit)} 에디션입니다`;
   }
   const mc = methodChangesOf(tl);
-  if (mc) r.notes.push(`이 기간에 GenRank 의 계산 방법이 ${mc}번 바뀌었습니다. 1위가 바뀐 이유가 AI 답변인지 계산 방법인지는 이 기록만으로 나눌 수 없습니다.`);
+  if (mc) r.notes.push(`이 기간에 GenRank 의 계산 방법이 ${mc}번 바뀌었습니다. 1위가 바뀐 이유가 AI 답변인지 계산 방법인지는 이 기록만으로 구분할 수 없습니다.`);
   return r;
 }
 
