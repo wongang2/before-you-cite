@@ -71,7 +71,7 @@ const page = async (path, doc) => {
 };
 test('첫 화면: 붙일 분야, 근소한 1위, 넘겨 보는 90칸이 첫 HTML 에 있다. 그림 주소는 이름이 없으면 404', async () => {
   const doc = buildLedger([raw(['a3', 'b3', 'a3']), raw(['b2', 'b2', 'a4'], TRACKED[1], '가구')], 1);
-  const r = await page('/', doc);
+  const r = await page('/rank', doc);
   const b = await r.text();
   assert.match(b, /근소한 1위는 4번 중 3번/);
   assert.match(b, /<option value="/);
@@ -112,7 +112,7 @@ test('아무도 화면을 열지 않은 주에도 그림 요청 하나가 새 �
 
 test('이름이 나온 줄마다 GenRank.com 분야 쪽 링크가 있고, 다시 온 사람에게 보일 숫자가 첫 HTML 에 있다', async () => {
   const doc = buildLedger([raw(['a3', 'b3', 'a3']), raw(['b2', 'b2', 'a4'], TRACKED[1], '가구')], 1);
-  const b = await (await page('/', doc)).text();
+  const b = await (await page('/rank', doc)).text();
   const rows = b.match(/<li><a href="\/c\/[^]*?<\/li>/g);
   assert.ok(rows.length >= 3);
   for (const r of rows) assert.match(r, /class="src" href="https:\/\/www\.genrank\.com\//);
@@ -128,7 +128,7 @@ test('조사: 받침·ㄹ받침·숫자·영문 뒤의 「으로/로」', async 
 
 test('GenRank.com 링크는 실제로 있는 꼴만 쓴다(분야·브랜드·질문·지수·규칙·방법론)', async () => {
   const doc = buildLedger([raw(['a3', 'b3', 'a3']), raw(['b2', 'b2', 'a4'], TRACKED[1], '가구')], 1);
-  for (const p of ['/', '/c/', '/method']) {
+  for (const p of ['/rank', '/c/', '/method']) {
     const b = await (await page(p, doc)).text();
     for (const [u] of b.matchAll(/https:\/\/www\.genrank\.com[^"' <&]*/g)) assert.match(u, /^https:\/\/www\.genrank\.com(\/ko-kr(\/[ceq]\/[^/]+)?|\/mark|\/methodology|\/)?$/, `${p} ${u}`);
   }

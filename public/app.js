@@ -67,7 +67,7 @@ const PARTS = ['picked', 'scene'];
 let asked = 0;
 async function showCategory(key) {
   const turn = ++asked;
-  const url = `/?c=${encodeURIComponent(key)}`;
+  const url = `/rank?c=${encodeURIComponent(key)}`;
   PARTS.forEach((id) => $(id).setAttribute('aria-busy', 'true'));
   let page = null;
   try {
@@ -109,7 +109,13 @@ if ($('when')) {
 }
 
 // ---- 복사와 문장함 ----
-async function copyText(text) {
+async function copyText(text, html) {
+  if (html && window.ClipboardItem) {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([text], { type: 'text/plain' }), 'text/html': new Blob([html], { type: 'text/html' }) })]);
+      return true;
+    } catch { /* 글만 복사한다 */ }
+  }
   try { await navigator.clipboard.writeText(text); return true; } catch {
     const ta = document.createElement('textarea');
     ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
@@ -121,16 +127,17 @@ async function copyText(text) {
   }
 }
 const BOX = 'before-you-cite:box';
-const readBox = () => { try { const v = JSON.parse(localStorage.getItem(BOX)); return Array.isArray(v) ? v.filter((x) => x && x.k && x.i && x.n && x.c) : []; } catch { return []; } };
+const isQuote = (x) => x && x.t === 'q' && /^[\w-]+$/.test(x.q) && x.x && x.m;
+const readBox = () => { try { const v = JSON.parse(localStorage.getItem(BOX)); return Array.isArray(v) ? v.filter((x) => isQuote(x) || (x && x.k && x.i && x.n && x.c)) : []; } catch { return []; } };
 const writeBox = (v) => { try { localStorage.setItem(BOX, JSON.stringify(v.slice(0, 20))); return true; } catch { return false; } };
-const idOf = (x) => `${x.k}/${x.i}/${x.d || ''}`;
+const idOf = (x) => (x.t === 'q' ? `q/${x.q}/${x.m}` : `${x.k}/${x.i}/${x.d || ''}`);
 const linkOf = (x) => `/s/${encodeURIComponent(x.k)}/${encodeURIComponent(x.i)}${x.d ? `?d=${x.d}` : ''}`;
 const day = (ymd) => { const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(ymd || ''); return m ? `${+m[1]}월 ${+m[2]}일` : ''; };
 
 document.addEventListener('click', async (e) => {
   const c = e.target.closest('[data-copy]');
   if (c) {
-    const ok = await copyText(c.dataset.copy);
+    const ok = await copyText(c.dataset.copy, c.dataset.html);
     c.textContent = ok ? '복사했습니다' : '아래 글을 길게 눌러 복사하세요';
     const box = c.closest('.acts');
     if (box && !box.nextElementSibling?.classList.contains('copied')) {
@@ -155,15 +162,27 @@ document.addEventListener('click', async (e) => {
 async function drawBox() {
   const el = $('box');
   if (!el) return;
-  const all = readBox();
+  const every = readBox();
+  const all = every.filter((x) => x.t !== 'q');
   const q = all.map((x) => `s=${encodeURIComponent(idOf(x))}`).join('&');
   const cal = $('cal');
   if (cal) cal.href = `webcal://${location.host}/calendar.ics${q ? `?${all.slice(0, 10).map((x) => `s=${encodeURIComponent(idOf(x))}`).join('&')}` : ''}`;
-  if (!all.length) { el.innerHTML = '<p>문장함에 넣은 문장을 새 에디션마다 다시 맞춰 봅니다. 문장은 이 기기에 저장합니다.</p>'; return; }
+  if (!every.length) { el.innerHTML = '<p>문장함이 비어 있습니다. 넣어 둔 문장은 이 기기에만 저장합니다.</p>'; return; }
+  const quotes = every.filter((x) => x.t === 'q');
+  const quoteRow = (x, i) => `<li><a href="/q/${x.q}">「${esc(x.x)}」<span>${esc(x.m)} · ${esc(x.s)}</span><span data-new="${i}">${day(x.w)} 주에 넣었습니다</span></a><button type="button" data-rm="${esc(idOf(x))}">빼기</button></li>`;
   const row = (x, note) => `<li><a href="${linkOf(x)}">「${esc(x.c)} 1위 ${esc(x.n)}」${note}</a><button type="button" data-rm="${esc(idOf(x))}">빼기</button></li>`;
-  el.innerHTML = `<ul>${all.map((x) => row(x, '<span>맞춰 보는 중</span>')).join('')}</ul>`;
+  const draw = (ranked) => { el.innerHTML = `<ul>${quotes.map(quoteRow).join('')}${ranked}</ul>`; };
+  draw(all.map((x) => row(x, '<span>맞춰 보는 중</span>')).join(''));
+  const news = () => quotes.forEach(async (x, i) => {
+    const c = await api(`/api/cites?q=${x.q}`);
+    const at = el.querySelector(`[data-new="${i}"]`);
+    if (!at || !c.ok || !(c.week > x.w)) return;
+    const had = new Set(x.u || []);
+    at.textContent = `${day(c.week)} 주: 이 질문의 답이 새로 근거로 든 글 ${c.urls.filter((u) => !had.has(u)).length}개`;
+  });
+  if (!all.length) { news(); return; }
   const r = await api(`/api/saved?${q}`);
-  if (!r.ok) { el.querySelectorAll('span').forEach((n) => { n.textContent = r.message || '지금은 맞춰 보지 못했습니다'; }); return; }
+  if (!r.ok) { draw(all.map((x) => row(x, `<span>${esc(r.message || '지금은 맞춰 보지 못했습니다')}</span>`)).join('')); news(); return; }
   const by = new Map(r.items.map((i) => [i.s, i]));
   const say = (i) => ({
     holds: `<span>${day(r.week)} 에디션에도 맞습니다</span>`,
@@ -171,7 +190,8 @@ async function drawBox() {
     expired: `<span class="bad">${day(i?.brokeAt)} 에디션부터 고쳐야 합니다${i?.now ? `. 지금 1위는 ${esc(i.now)}` : ''}</span>`,
     not_then: '<span class="bad">그 에디션의 1위가 아니었습니다</span>',
   }[i?.state] || '<span>이 분야의 기록을 찾지 못했습니다</span>');
-  el.innerHTML = `<ul>${all.map((x) => row(x, say(by.get(idOf(x))))).join('')}</ul>`;
+  draw(all.map((x) => row(x, say(by.get(idOf(x))))).join(''));
+  news();
 }
 drawBox();
 
@@ -276,5 +296,52 @@ if ($('catq')) {
         ? d.items.map((c) => `<li><a href="/c/${encodeURIComponent(c.key)}">${esc(c.name)} <small>${esc(c.parent || '')}</small></a></li>`).join('')
         : '<li>맞는 분야가 없습니다. 다른 말로 찾아 보세요.</li>';
     }, 250);
+  });
+}
+
+// ---- 각주: 다른 AI 의 답 바꾸기 ----
+function showAnswer(id) {
+  const target = document.getElementById(id);
+  if (!target) return;
+  document.querySelectorAll('.answer').forEach((a) => a.classList.toggle('on', a === target));
+  document.querySelectorAll('.tabs a').forEach((t) => { if (t.dataset.tab === id) t.setAttribute('aria-current', 'true'); else t.removeAttribute('aria-current'); });
+}
+document.querySelectorAll('.tabs a').forEach((t) => t.addEventListener('click', (e) => { e.preventDefault(); showAnswer(t.dataset.tab); }));
+
+// ---- 질문 고르기와 찾기. 노트가 없는 질문은 만드는 데 몇 초 걸려, 3초가 지나면 무엇을 하는지 알린다 ----
+let going = 0;
+async function openQuestion(slug) {
+  const turn = ++going;
+  let count = null;
+  let late = false;
+  const say = () => { if (turn === going && late) $('wait').textContent = `${count ? `글 ${count}개를` : '글을'} 하나씩 열어 보고 있습니다.`; };
+  setTimeout(() => { late = true; say(); }, 3000);
+  const c = await api(`/api/cites?q=${encodeURIComponent(slug)}`);
+  if (turn !== going) return;
+  if (c.ok) { count = c.urls.length; say(); }
+  location.assign(`/q/${encodeURIComponent(slug)}`);
+}
+window.addEventListener('pageshow', (e) => { if (e.persisted && $('wait')) { going++; $('wait').textContent = ''; } });
+if ($('ask')) $('ask').addEventListener('change', () => openQuestion($('ask').value));
+if ($('findq')) {
+  let seq = 0; let timer = null;
+  $('findq').addEventListener('input', () => {
+    clearTimeout(timer);
+    const q = $('findq').value.trim();
+    const my = ++seq;
+    if (q.replace(/\s/g, '').length < 2) { $('found').innerHTML = ''; return; }
+    timer = setTimeout(async () => {
+      const d = await api(`/api/questions?q=${encodeURIComponent(q)}`);
+      if (my !== seq) return;
+      $('found').innerHTML = !d.ok ? `<li>${esc(d.message)}</li>` : d.items.length
+        ? d.items.map((x) => `<li><a href="/q/${esc(x.slug)}">${esc(x.text)}${x.noted ? '' : ' <small>열면 그 자리에서 각주를 만듭니다</small>'}</a></li>`).join('')
+        : '<li>맞는 질문이 없습니다. 다른 말로 찾아 보세요.</li>';
+    }, 250);
+  });
+  $('found').addEventListener('click', (e) => {
+    const a = e.target.closest('a');
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    openQuestion(decodeURIComponent(a.getAttribute('href').slice(3)));
   });
 }

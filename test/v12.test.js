@@ -126,7 +126,7 @@ async function page(path, doc = LED(), opt = {}) {
 }
 
 test('첫 화면: 결과가 첫 HTML 에 들어 있고 이름은 이스케이프된다', async () => {
-  const r = await page('/');
+  const r = await page('/rank');
   assert.equal(r.status, 200);
   assert.match(r.body, /그사이 매트 1위는 다섯 번 바뀌었습니다/);
   assert.match(r.body, /<meta property="og:image"/);

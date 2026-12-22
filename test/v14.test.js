@@ -23,7 +23,7 @@ const doc = buildLedger([
 const home = async (q = '') => {
   _resetLedger();
   const env = { CACHE: { get: async (k) => (k === LEDGER_KEY ? JSON.stringify(doc) : null), put: async () => {} } };
-  const r = await handlePage(new Request(`https://x.test/${q}`), env, { get: async () => { throw new Error('GenRank 를 부르면 안 된다'); }, now: () => new Date(`${W(2)}T06:00:00Z`) });
+  const r = await handlePage(new Request(`https://x.test/rank${q}`), env, { get: async () => { throw new Error('GenRank 를 부르면 안 된다'); }, now: () => new Date(`${W(2)}T06:00:00Z`) });
   assert.equal(r.status, 200);
   return r.text();
 };
@@ -42,7 +42,7 @@ test('?c= 로 고른 분야가 붙일 문장·복사할 HTML·견본 글에 함�
   assert.match(picked, /「타이어 1위 T-Station」/);
   assert.ok(picked.includes(`/live/${TRACKED[2]}/b.png?d=${W(2)}`));
   assert.match(part(b, 'scene', '</section>'), /<del>세차의 요정<\/del> <ins>T-Station<\/ins>/);
-  assert.match(b, /<link rel="canonical" href="https:\/\/before-you-cite\.pages\.dev\/">/);
+  assert.match(b, /<link rel="canonical" href="https:\/\/before-you-cite\.pages\.dev\/rank">/);
   for (const q of ['?c=none', '?c=%3Cscript%3E', '?c=']) assert.match(await home(q), new RegExp(`<option value="${TRACKED[0]}" selected>`));
 });
 

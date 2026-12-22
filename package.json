@@ -1,9 +1,9 @@
 {
   "name": "before-you-cite",
-  "version": "1.4.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "인용 전에 (Before You Cite) - 보낸 글 속 AI 추천 1위 문장이 새 에디션마다 스스로 고쳐지게 하는 그림 한 줄",
+  "description": "인용 전에 (Before You Cite) - AI 답을 인용할 때, 그 답이 근거로 든 글에 적힌 수수료·협찬 문구를 각주로 붙여 함께 복사",
   "scripts": {
     "test": "node --test test/*.test.js",
     "dev": "wrangler dev",

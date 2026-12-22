@@ -48,10 +48,10 @@ export function calendar(doc, saved = [], now = new Date()) {
   const mine = saved.map((s) => `${s.st.state === 'expired' ? '고칠 문장' : '맞는 문장'}: ${s.tl.category.name} 1위 ${s.e.name}${s.st.state === 'expired' && s.st.replacedBy ? ` → ${s.st.replacedBy.name}` : ''} ${ORIGIN}${sentencePath(s.tl.category.key, s.e.id, s.d)}`);
   ev(week,
     saved.length ? (bad.length ? `고칠 1위 문장 ${bad.length}개: ${bad.map((s) => s.tl.category.name).join(', ')}` : `넣어 둔 문장 ${saved.length}개 모두 맞음`) : `1위가 바뀐 분야 ${fresh.length}곳`,
-    [...mine, `${shortDate(week)} 에디션에 1위가 바뀐 분야 ${fresh.length}곳`, ...fresh.map((x) => `${x.n}: ${x.c.from.name} → ${x.c.to.name}`), '출처: GenRank.com'].join('\n'), `${ORIGIN}/`);
+    [...mine, `${shortDate(week)} 에디션에 1위가 바뀐 분야 ${fresh.length}곳`, ...fresh.map((x) => `${x.n}: ${x.c.from.name} → ${x.c.to.name}`), '출처: GenRank.com'].join('\n'), `${ORIGIN}/rank`);
   for (let i = 1; i <= 8; i++) {
     const d = addDays(week, 7 * i);
-    ev(d, 'GenRank 새 에디션, 인용한 1위 문장 다시 보기', `에디션이 나오면 이 일정에 바뀐 1위가 적힙니다.\n${ORIGIN}/`, `${ORIGIN}/`);
+    ev(d, 'GenRank 새 에디션, 인용한 1위 문장 다시 보기', `에디션이 나오면 이 일정에 바뀐 1위가 적힙니다.\n${ORIGIN}/rank`, `${ORIGIN}/rank`);
   }
   lines.push('END:VCALENDAR');
   return `${lines.map(fold).join('\r\n')}\r\n`;

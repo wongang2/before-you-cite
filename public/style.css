@@ -180,3 +180,48 @@ blockquote { margin: 8px 0; padding: 0; font: 400 16px/1.75 var(--serif); }
   .wide section:not(.hero) > * { grid-column: 2; }
   .wide section:not(.hero) > h2 { grid-column: 1; grid-row: 1 / span 9; }
 }
+
+/* 각주: 흰 종이 위의 인용문, 얇은 줄 밑의 빨간 각주 */
+.ask { padding-top: 12px; }
+.ask h1 { font-size: clamp(23px, 6.6vw, 38px); line-height: 1.42; margin: 6px 0 8px; }
+.ask h1.question { font-size: clamp(21px, 5.8vw, 32px); }
+.ask .choose select { min-height: 44px; font-size: 16px; }
+.other summary { font-size: 14px; color: var(--soft); min-height: 44px; padding: 10px 0; }
+#wait:empty { display: none; }
+html:not(.js) .other, html:not(.js) .tabs { display: none; }
+.js .answer:not(.on) { display: none; }
+html:not(.js) .answer { margin-bottom: 28px; }
+.sheet { background: #fff; border: 1px solid var(--rule); border-top: 3px solid var(--ink); padding: 12px 16px 10px; margin: 4px 0 12px; }
+.quote { font: 700 17px/1.65 var(--serif); margin: 0 0 6px; }
+.quote sup { color: var(--red); font: 800 17px/0 var(--sans); margin-left: 3px; }
+.who { font-size: 13px; color: var(--soft); border-bottom: 1px solid var(--rule); padding-bottom: 8px; margin: 0 0 8px; }
+.notes { list-style: none; margin: 0 0 8px; padding: 0; font-size: 13.5px; line-height: 1.6; color: var(--red); }
+.notes li { position: relative; padding-left: 14px; margin-bottom: 6px; }
+.notes b { position: absolute; left: 0; }
+.notes small { color: var(--soft); }
+.nothing { font-size: 14.5px; margin: 0 0 8px; }
+.nothing ~ .notes, .nothing ~ .more .notes { color: var(--ink); }
+.more summary { font-size: 13.5px; padding: 10px 0; }
+.rest { font-size: 13px; color: var(--soft); margin: 0; }
+.tabs { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; }
+.tabs span { flex: 1 1 100%; font-size: 13px; color: var(--soft); }
+.tabs a { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; text-decoration: none; color: var(--soft); border-bottom: 2px solid transparent; }
+.tabs a[aria-current] { color: var(--ink); font-weight: 700; border-bottom-color: var(--ink); }
+.lead { font-size: 13px; color: var(--soft); margin: 0 0 4px; }
+.notes a { color: var(--soft); }
+.tabs sup { font-size: 13px; color: var(--red); font-weight: 700; margin-left: 2px; }
+.to-rank a { display: inline-flex; align-items: center; min-height: 44px; }
+#box li a span { font: 14px var(--sans); }
+@media (prefers-reduced-motion: no-preference) {
+  .answer .quote sup, .answer .notes li[style] { animation: write .3s backwards; animation-delay: calc(var(--i) * .5s); }
+}
+@media (min-width: 720px) { .ask { padding-top: 26px; } .quote { font-size: 20px; } }
+.nb { white-space: nowrap; }
+@media (min-width: 960px) {
+  .wide .ask { padding: 44px 0 46px; align-items: start; }
+  .wide section.ask:not(.hero) > * { grid-column: 1; }
+  .wide section.ask:not(.hero) > #note { grid-column: 2; grid-row: 1 / span 9; }
+  .wide .ask h1 { font-size: 40px; margin-bottom: 26px; }
+  .wide .sheet { padding: 22px 28px 16px; margin-top: 0; }
+  .wide .who, .wide .notes { font-size: 14.5px; }
+}

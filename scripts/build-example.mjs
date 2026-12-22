@@ -45,7 +45,7 @@ ${embed('products-home-mattresses')}
 ${embed('products-home-furniture')}
 <p>가전은 배송이 밀릴 수 있어 먼저 주문합니다.</p>
 ${embed('products-home-appliances-small')}
-<p class="tip">견본 글입니다. 세 문장 모두 ${shortDate(first)} 에디션의 1위로 적었고, 지금 보이는 그림은 가장 최근 에디션으로 다시 그린 것입니다. 순위는 AI 답변에 나온 이름으로 매긴 것이고 품질이나 판매 순위가 아닙니다. 출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a> · <a href="/#paste">내 글에 붙이기</a></p>
+<p class="tip">견본 글입니다. 세 문장 모두 ${shortDate(first)} 에디션의 1위로 적었고, 지금 보이는 그림은 가장 최근 에디션으로 다시 그린 것입니다. 순위는 AI 답변에 나온 이름으로 매긴 것이고 품질이나 판매 순위가 아닙니다. 출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a> · <a href="/rank#paste">내 글에 붙이기</a></p>
 </main>
 </body>
 </html>

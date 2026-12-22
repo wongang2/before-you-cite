@@ -10,6 +10,10 @@ import { livePng, parseAtlas } from './png.js';
 import { calendar, parseSaved } from './ics.js';
 import { sentenceStatus } from './timeline.js';
 import { messageForBusy, messageForCode } from './messages.js';
+import { noteHome, notePage, noteMethod } from './notepages.js';
+import { matchQuestions, keyOf } from './notes.js';
+import { noteFor, loadAnswers } from './open.js';
+import { kstWeekStart } from './format.js';
 
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: JSON_HEADERS });
@@ -51,6 +55,16 @@ export async function handleApi(request, env, deps = {}) {
     }
     if (url.pathname === '/api/saved' && request.method === 'GET') {
       return json(await savedStatus(url, env, get, new Date()));
+    }
+    if (url.pathname === '/api/questions' && request.method === 'GET') {
+      const [list, index] = await Promise.all([asset(env, request, '/notes/questions.json'), asset(env, request, '/notes/index.json')]);
+      if (!list) return json({ ok: false, code: 'error', message: '질문 목록을 읽지 못했습니다. 잠시 뒤 다시 시도해 주세요.' }, 503);
+      return json({ ok: true, items: matchQuestions(list, (url.searchParams.get('q') || '').slice(0, 60), new Set((index?.questions || []).map((q) => q.slug))) });
+    }
+    if (url.pathname === '/api/cites' && request.method === 'GET') {
+      const ip = request.headers.get('cf-connecting-ip') || 'local';
+      if (!deps.get && tooFast(ip)) return json({ ok: false, code: 'busy', reason: 'rate', message: messageForBusy('rate', { retryAfter: 30 }) }, 429);
+      return citesOf(url.searchParams.get('q') || '', request, env, get, deps.now ? deps.now() : new Date());
     }
     if (url.pathname === '/api/health') {
       return json({ ok: true, budget: await budgetUsed(env) });
@@ -103,6 +117,49 @@ async function timelineOf(doc, get, key) {
   return { ...data, category: { key, name: cat.name_ko } };
 }
 
+/** 정적 JSON 파일. 없거나 못 읽으면 null */
+async function asset(env, request, path) {
+  try {
+    const r = await env.ASSETS.fetch(new Request(new URL(path, request.url)));
+    return r.ok ? await r.json() : null;
+  } catch { return null; }
+}
+const SLUG = /^[\w-]{1,120}$/;
+/** 목록에 있는 질문만 GenRank 를 부른다. 정적 노트가 있으면 목록을 읽지 않아도 된다 */
+async function questionOf(slug, env, request) {
+  if (!SLUG.test(slug)) return { fixed: null, known: false };
+  const fixed = await asset(env, request, `/notes/${slug}.json`);
+  if (fixed?.answers) return { fixed, known: true };
+  const list = await asset(env, request, '/notes/questions.json');
+  return { fixed: null, known: !!list?.some(([s]) => s === slug) };
+}
+const latestWeek = (doc, now) => doc?.weeks?.at(-1)?.week_start || kstWeekStart(now);
+
+/** 답이 근거로 든 글 주소(글은 열지 않는다). 문장함의 「새로 든 글」과 기다리는 동안의 글 수에 쓴다 */
+async function citesOf(slug, request, env, get, now) {
+  const { fixed, known } = await questionOf(slug, env, request);
+  if (!known) return json({ ok: false, code: 'not_found', message: '그 질문을 찾지 못했습니다' }, 404);
+  const week = latestWeek(await loadLedger(env, get, now), now);
+  const answers = fixed && fixed.week >= week
+    ? { week_start: fixed.week, urls: fixed.answers.flatMap((a) => a.sources.map((s) => s.url)) }
+    : await loadAnswers(get, slug).then((r) => ({ week_start: r.week_start, urls: r.answers.flatMap((a) => a.cites.map((c) => c.url)) }));
+  return json({ ok: true, week: answers.week_start, urls: [...new Map(answers.urls.map((u) => [keyOf(u), u])).values()] });
+}
+
+async function questionPage(slug, request, env, get, now, deps) {
+  const { fixed, known } = await questionOf(slug, env, request);
+  if (!known) return html(notFoundPage('이 주소의 질문을 찾지 못했습니다.'), 404);
+  if (request.method === 'HEAD') return new Response(null, { headers: HTML });
+  const week = latestWeek(await loadLedger(env, get, now), now);
+  const ip = request.headers.get('cf-connecting-ip') || 'local';
+  if (!deps.get && !fixed && tooFast(ip)) return html(notFoundPage(messageForBusy('rate', { retryAfter: 30 })), 429);
+  const [note, index] = await Promise.all([
+    noteFor({ env, get, slug, week, fixed, fetchFn: deps.fetch, limits: deps.limits }),
+    asset(env, request, '/notes/index.json'),
+  ]);
+  return html(notePage(index, note));
+}
+
 const decode = (x) => { try { return decodeURIComponent(x); } catch { return ''; } };
 
 /** 화면 주소. 해당 없으면 null(정적 파일로 넘긴다) */
@@ -110,17 +167,36 @@ export async function handlePage(request, env, deps = {}) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return null;
   const url = new URL(request.url);
   const path = url.pathname;
-  const m = /^\/(?:$|c\/?$|method\/?$|sitemap\.xml$|calendar\.ics$|robots\.txt$|c\/([^/]{1,120})\/?$|s\/([^/]{1,120})\/([^/]{1,80})\/?$|live\/([^/]{1,120})\/([^/]{1,80})\.(svg|png)$)/.exec(path);
+  const m = /^\/(?:$|c\/?$|method\/?$|sitemap\.xml$|calendar\.ics$|robots\.txt$|c\/([^/]{1,120})\/?$|s\/([^/]{1,120})\/([^/]{1,80})\/?$|live\/([^/]{1,120})\/([^/]{1,80})\.(svg|png)$|rank\/?$|q\/?$|q\/([^/]{1,120})\/?$)/.exec(path);
   if (!m) return null;
   if (path === '/robots.txt') return new Response(`User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${ORIGIN}/sitemap.xml\n`, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
   const get = deps.get || makeGetter(env);
   const now = deps.now ? deps.now() : new Date();
+  if (path === '/') {
+    // 옛 첫 화면 주소(?c=분야, ?t=문장)는 순위 문장 쪽으로
+    if (url.searchParams.has('c') || url.searchParams.has('t')) return Response.redirect(`${url.origin}/rank${url.search}`, 302);
+    const index = await asset(env, request, '/notes/index.json');
+    const first = index?.featured?.[0];
+    return html(noteHome(index, first ? await asset(env, request, `/notes/${first}.json`) : null));
+  }
+  if (/^\/q\/?$/.test(path)) {
+    const q = url.searchParams.get('q') || '';
+    return Response.redirect(`${url.origin}${SLUG.test(q) ? `/q/${q}` : '/'}`, 302);
+  }
+  if (m[7]) {
+    try { return await questionPage(decode(m[7]), request, env, get, now, deps); } catch (e) {
+      if (e instanceof BusyError) return html(notFoundPage(messageForBusy(e.reason, { retryAfter: e.retryAfter })), 503);
+      if (e instanceof ApiError) return html(notFoundPage(messageForCode(e.code)), e.status === 404 ? 404 : 502);
+      console.error('note error', e?.name, e?.message);
+      return html(notFoundPage('화면을 만드는 중 문제가 생겼습니다. 잠시 뒤 다시 열어 주세요.'), 500);
+    }
+  }
   const doc = await loadLedger(env, get, now);
   if (!doc) return html(layout({ title: '인용 전에', description: 'AI 추천 순위를 인용하는 문장을 GenRank.com 숫자와 맞춰 봅니다.', path: '/', body: `<section class="proof sub"><h1>인용 전에</h1><p class="say">지난 기록을 잠시 읽지 못했습니다. 문장은 지금 바로 맞춰 볼 수 있습니다.</p></section>${inputBlock()}` }), 200);
-  if (path === '/') return html(homePage(doc, (url.searchParams.get('c') || '').slice(0, 120)));
+  if (/^\/rank\/?$/.test(path)) return html(homePage(doc, (url.searchParams.get('c') || '').slice(0, 120)));
   if (/^\/c\/?$/.test(path)) return html(indexPage(doc));
-  if (/^\/method\/?$/.test(path)) return html(methodPage(doc));
-  if (path === '/sitemap.xml') return new Response(sitemap(doc), { headers: { 'content-type': 'application/xml; charset=utf-8' } });
+  if (/^\/method\/?$/.test(path)) return html(methodPage(doc, noteMethod(await asset(env, request, '/notes/index.json'))));
+  if (path === '/sitemap.xml') return new Response(sitemap(doc, ((await asset(env, request, '/notes/index.json'))?.questions || []).map((q) => q.slug)), { headers: { 'content-type': 'application/xml; charset=utf-8' } });
   if (path === '/calendar.ics') return new Response(calendar(doc, parseSaved(url.searchParams.getAll('s'), doc), now), { headers: { 'content-type': 'text/calendar; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
   try {
     const key = decode(m[1] || m[2] || m[4]);

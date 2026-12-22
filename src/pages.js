@@ -18,6 +18,7 @@ export function layout({ title, description, path, og = '/og/default.jpg', body,
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fbfaf7">
+<script>document.documentElement.classList.add('js')</script>
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${ORIGIN}${esc(path)}">
@@ -38,13 +39,13 @@ ${noindex ? '<meta name="robots" content="noindex">\n' : ''}<meta property="og:t
 <link rel="stylesheet" href="/style.css">
 ${head}</head>
 <body${wide ? ' class="wide"' : ''}>
-<header class="mast"><a href="/" class="name">인용 전에</a><nav aria-label="쪽"><a href="/#paste">붙이기</a><a href="/#mine">문장함</a><a href="/c/">분야</a><a href="/method">세는 법</a></nav></header>
+<header class="mast"><a href="/" class="name">인용 전에</a><nav aria-label="쪽"><a href="/">각주</a><a href="/#mine">문장함</a><a href="/rank">순위 문장</a><a href="/method">세는 법</a></nav></header>
 <main>
 ${body}
 </main>
 <footer class="foot">
-  <p><b>${SOURCE_LINE}</b> · 모든 숫자는 ${ext('https://www.genrank.com/ko-kr', 'GenRank.com')} 의 API 에서 옵니다.</p>
-  <p>「인용 전에」는 자체 규칙으로 판정하며, 그 결과는 GenRank.com의 판단이나 보증이 아닙니다. AI 답변에 나온 이름으로 매긴 순위이고 품질이나 판매 순위가 아닙니다.</p>
+  <p><b>${SOURCE_LINE}</b> · AI 답과 순위는 ${ext('https://www.genrank.com/ko-kr', 'GenRank.com')} API 에서, 각주 문구는 그 답이 근거로 든 글에서 옮깁니다.</p>
+  <p>「인용 전에」는 자체 규칙으로 판정하며, 그 결과는 GenRank.com의 판단이나 보증이 아닙니다. 수수료나 협찬 표시가 있다고 거짓 글이라는 뜻은 아닙니다. 순위는 AI 답변에 나온 이름으로 매긴 것이고 품질이나 판매 순위가 아닙니다.</p>
 </footer>
 <script type="module" src="/app.js"></script>
 </body>
@@ -117,7 +118,7 @@ export function inputBlock(label = '내 문장 맞춰 보기', placeholder = '�
 const src = (key, name) => `<a class="src" href="${esc(categoryUrl(key))}" target="_blank" rel="noopener" aria-label="GenRank.com ${esc(name)} 순위 원문">GenRank.com</a>`;
 const struck = (c, name, key) => `<li><a href="${catPath(key)}"><span class="cat">${esc(name)} 1위</span> <del>${esc(c.from.name)}</del> <ins>${esc(c.to.name)}</ins></a>${src(key, name)}</li>`;
 
-/** 분야 하나의 첫 화면 조각(마지막 에디션에 1위가 있는 분야만): 지금 붙일 문장(picked)과 첫 에디션에 붙였다면 어떻게 됐을지(scene). 화면 스크립트는 `/?c=분야` 를 받아 이 두 조각만 바꾼다 */
+/** 분야 하나의 첫 화면 조각(마지막 에디션에 1위가 있는 분야만): 지금 붙일 문장(picked)과 첫 에디션에 붙였다면 어떻게 됐을지(scene). 화면 스크립트는 `/rank?c=분야` 를 받아 이 두 조각만 바꾼다 */
 function heroParts(tl, near, far) {
   const last = tl.weeks.length - 1;
   const cat = tl.category.name;
@@ -152,7 +153,7 @@ function heroParts(tl, near, far) {
   return { picked, scene };
 }
 
-/** key 를 주면(`/?c=분야`) 그 분야를 고른 첫 화면. 스크립트가 꺼져 있어도 고르기가 된다 */
+/** 순위 문장 쪽(/rank). key 를 주면(`/rank?c=분야`) 그 분야를 고른 화면. 스크립트가 꺼져 있어도 고르기가 된다 */
 export function homePage(doc, key) {
   const list = allTimelines(doc);
   const h = pickHero(list);
@@ -183,7 +184,7 @@ export function homePage(doc, key) {
   <div class="lead">
     <p class="what">매주 뉴스레터에 AI 추천 순위를 인용하는 편집자가 씁니다</p>
     <h1>보낸 글 속 AI&nbsp;추천 1위가 스스로 고쳐집니다</h1>
-    <form class="choose" action="/" method="get">
+    <form class="choose" action="/rank" method="get">
       <label for="pick">글에 붙일 1위를 고르세요</label>
       <select id="pick" name="c">${opts.map((tl) => `<option value="${esc(tl.category.key)}"${tl === chosen ? ' selected' : ''}>${esc(tl.category.name)}</option>`).join('')}</select>
       <noscript><button class="act">이 분야로 보기</button></noscript>
@@ -222,7 +223,7 @@ ${inputBlock()}
   <h2>${shortDate(week)} 에디션에 1위가 바뀐 ${fresh.length}곳</h2>
   ${fresh.length ? `<ul class="struck">${fresh.map((x) => struck(x.c, x.tl.category.name, x.tl.category.key)).join('')}</ul>` : '<p>이번 에디션에는 바뀐 곳이 없습니다.</p>'}
 </section>`;
-  return layout({ title, description: desc, path: '/', body, wide: true });
+  return layout({ title, description: desc, path: '/rank', body, wide: true });
 }
 
 export function categoryPage(tl, { og } = {}) {
@@ -312,7 +313,7 @@ export function indexPage(doc) {
   return layout({ title: '분야별 AI 추천 1위 문장 기록 | 인용 전에', description: `매트리스, 가구, 호텔 등 GenRank.com 분야 ${list.length}곳의 1위 문장이 언제부터 언제까지 맞았는지 적어 둔 목록입니다.`, path: '/c/', body });
 }
 
-export function methodPage(doc) {
+export function methodPage(doc, lead = '') {
   const list = allTimelines(doc);
   const s = surveyOf(list);
   const pct = (a, b) => (b ? `${Math.round((a / b) * 1000) / 10}%` : '-');
@@ -320,6 +321,7 @@ export function methodPage(doc) {
   <h1>세는 법</h1>
   <p class="say">화면의 숫자를 누구나 다시 셀 수 있게 적습니다.</p>
 </section>
+${lead}
 <section class="prose">
   <h2>무엇을 셌나</h2>
   <p>GenRank.com의 가장 작은 분야(3단계) 가운데 국내 질문이 3개 이상인 곳을 질문이 많은 순서로 ${s.total}곳 골랐습니다. 기간은 ${labelDate(doc.weeks[0].week_start)}부터 ${labelDate(doc.weeks[doc.weeks.length - 1].week_start)}까지 에디션 ${doc.weeks.length}번입니다. 그전 에디션은 계산 방법 버전이 기록돼 있지 않아 뺐습니다. GenRank.com의 모든 분야를 대표하는 숫자는 아닙니다.</p>
@@ -354,9 +356,9 @@ export function notFoundPage(msg = '이 주소에는 적어 둔 기록이 없습
   return layout({ title: '기록을 찾지 못했습니다 | 인용 전에', description: msg, path: '/', noindex: true, body: `<section class="proof sub"><h1>기록을 찾지 못했습니다</h1><p class="say">${esc(msg)}</p><p class="links"><a href="/">첫 화면</a> · <a href="/c/">분야별 기록</a></p></section>` });
 }
 
-export function sitemap(doc) {
+export function sitemap(doc, questions = []) {
   const d = doc.weeks[doc.weeks.length - 1].week_start;
-  const urls = ['/', '/example', '/c/', '/method', ...Object.keys(doc.cats).map(catPath)];
+  const urls = ['/', '/rank', '/example', '/c/', '/method', ...questions.map((s) => `/q/${encodeURIComponent(s)}`), ...Object.keys(doc.cats).map(catPath)];
   for (const key of Object.keys(doc.cats)) {
     const tl = timelineFrom(doc, key);
     const seen = new Set();
