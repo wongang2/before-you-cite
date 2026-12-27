@@ -166,10 +166,26 @@ async function questionPage(slug, request, env, get, now, deps) {
   const ip = request.headers.get('cf-connecting-ip') || 'local';
   if (!deps.get && !fixed && tooFast(ip)) return html(notFoundPage(messageForBusy('rate', { retryAfter: 30 })), 429);
   const [note, index] = await Promise.all([
-    noteFor({ env, get, slug, week, fixed, fetchFn: deps.fetch, limits: deps.limits }),
+    noteFor({ env, get, slug, week, fixed, fetchFn: deps.fetch, limits: deps.limits, later: deps.later }),
     asset(env, request, '/notes/index.json'),
   ]);
-  return html(notePage(index, note, week));
+  const res = html(notePage(index, note, week));
+  if (note.renewing) res.headers.set('cache-control', 'no-store'); // 다시 열면 새 노트가 보이게
+  return res;
+}
+
+/** 첫 화면에 펼칠 노트: 새 주 노트가 저장돼 있고 각주가 있으면 그것, 아니면 미리 만든 노트. 기다리지 않는다 */
+async function firstNote(slug, request, env, get, now, deps) {
+  const fixed = slug ? await asset(env, request, `/notes/${slug}.json`) : null;
+  if (!fixed || !deps.later) return fixed;
+  try {
+    const week = latestWeek(await loadLedger(env, get, now), now);
+    const note = await noteFor({ env, get, slug, week, fixed, fetchFn: deps.fetch, limits: deps.limits, later: deps.later });
+    return note.answers.some((a) => a.quote && a.sources.some((s) => s.state === 'noted')) ? note : fixed;
+  } catch (e) {
+    console.error('first note', e?.name, e?.message);
+    return fixed;
+  }
 }
 
 const decode = (x) => { try { return decodeURIComponent(x); } catch { return ''; } };
@@ -188,8 +204,7 @@ export async function handlePage(request, env, deps = {}) {
     // 옛 첫 화면 주소(?c=분야, ?t=문장)는 순위 문장 쪽으로
     if (url.searchParams.has('c') || url.searchParams.has('t')) return Response.redirect(`${url.origin}/rank${url.search}`, 302);
     const index = await asset(env, request, '/notes/index.json');
-    const first = index?.featured?.[0];
-    return html(noteHome(index, first ? await asset(env, request, `/notes/${first}.json`) : null));
+    return html(noteHome(index, await firstNote(index?.featured?.[0], request, env, get, now, deps)));
   }
   if (/^\/q\/?$/.test(path)) {
     const q = url.searchParams.get('q') || '';
@@ -248,10 +263,10 @@ async function savedStatus(url, env, get, now) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/')) return handleApi(request, env);
-    const page = await handlePage(request, env);
+    const page = await handlePage(request, env, ctx?.waitUntil ? { later: (p) => ctx.waitUntil(p) } : {});
     return page || env.ASSETS.fetch(request);
   },
 };

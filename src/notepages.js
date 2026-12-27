@@ -117,7 +117,7 @@ export function notePage(index, note, week = note.week) {
   <p class="what"><a href="/">각주</a> / 질문</p>
   <h1 class="question">${esc(note.text)}</h1>
   ${picker(index, note)}
-  ${note.week < week ? `<p class="basis">이 질문은 매주 재지 않습니다. 가장 최근 답은 ${esc(labelDate(note.week))} 주에 나왔습니다.</p>` : ''}
+  ${note.renewing ? `<p class="basis">${esc(labelDate(week))} 주의 답이 나와 각주를 새로 만듭니다. 아래는 지난 각주이고, 새 각주가 준비되면 다시 열 때 바뀝니다.</p>` : note.week < week ? `<p class="basis">이 질문은 매주 재지 않습니다. 가장 최근 답은 ${esc(labelDate(note.week))} 주에 나왔습니다.</p>` : ''}
   ${noteBlock(note)}
 </section>
 ${mine}

@@ -245,6 +245,56 @@ test('노트가 없는 질문은 그 자리에서 만들고, 새 주가 나오�
   assert.deepEqual(calls, ['/questions/q-one/results']);
 });
 
+test('새 주의 첫 방문: 지난 노트를 기다림 없이 보여 주고 새 노트는 응답 뒤에 만들어 다음 방문에 보여 준다', async () => {
+  const e = env();
+  await e.CACHE.put('ledger:v2', JSON.stringify({ weeks: [{ week_start: '2026-12-27', methodology_version: '7.3' }], cats: {} }));
+  const calls = [];
+  const jobs = [];
+  let free;
+  const gate = new Promise((r) => { free = r; });
+  const extra = {
+    get: getOf(result(['https://a.example.com/1'], { week: '2026-12-27' }), calls), later: (p) => jobs.push(p),
+    fetch: async () => { await gate; return page(AD); }, now: () => new Date('2026-12-28T03:00:00Z'),
+  };
+  for (const path of ['/', '/q/q-one']) { // 글이 하나도 안 열린 동안에도 화면이 나온다
+    const r = await open(path, extra, e);
+    const b = await r.text();
+    assert.match(b, /측정 주 2026년 12월 20일/, path);
+    assert.equal(b.includes('각주를 새로 만듭니다'), path !== '/', path);
+    assert.ok(!b.includes('매주 재지 않습니다'), path);
+    if (path !== '/') assert.equal(r.headers.get('cache-control'), 'no-store');
+  }
+  assert.equal(calls.length, 1, '두 화면이 같은 작업 하나를 쓴다');
+  free();
+  await Promise.all(jobs);
+  for (const path of ['/', '/q/q-one']) {
+    const b = await (await open(path, extra, e)).text();
+    assert.match(b, /측정 주 2026년 12월 27일/, path);
+    assert.ok(!b.includes('각주를 새로 만듭니다'), path);
+  }
+  assert.equal(calls.length, 1);
+});
+
+test('새 주 노트를 못 만들거나 각주가 없으면 첫 화면은 미리 만든 노트를 그대로 쓴다', async () => {
+  const ledger = JSON.stringify({ weeks: [{ week_start: '2026-12-27', methodology_version: '7.3' }], cats: {} });
+  const now = () => new Date('2026-12-28T03:00:00Z');
+  const jobs = [];
+  const later = (p) => jobs.push(p);
+  const broken = env();
+  await broken.CACHE.put('ledger:v2', ledger);
+  assert.match(await (await open('/', { later, now }, broken)).text(), /측정 주 2026년 12월 20일/);
+  await Promise.all(jobs); // 뒤에서 난 오류가 밖으로 새지 않는다
+  const bare = env();
+  await bare.CACHE.put('ledger:v2', ledger);
+  const get = getOf(result(['https://a.example.com/1'], { week: '2026-12-27' }));
+  for (let i = 0; i < 2; i++) {
+    const b = await (await open('/', { later, now, get, fetch: async () => page('x') }, bare)).text();
+    assert.ok(b.includes(`<q>${NOTE_LINE}</q>`));
+    await Promise.all(jobs);
+  }
+  assert.ok(bare.CACHE.m.has('note:v2:2026-12-27:q-one'));
+});
+
 test('/api/questions 와 /api/cites', async () => {
   const api = async (p) => (await handleApi(new Request(`https://x.test${p}`), env(), deps())).json();
   _resetLedger();

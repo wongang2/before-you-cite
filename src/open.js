@@ -97,8 +97,9 @@ export async function makeNote(get, slug, opt = {}) {
 const pending = new Map();
 const KEEP = 30 * 86400;
 
-/** 보여 줄 노트: 최신 주의 정적 노트 → 저장해 둔 노트 → 그 자리에서 만들기. 만들지 못하면 지난 노트라도 */
-export async function noteFor({ env, get, slug, week, fixed, fetchFn, limits }) {
+/** 보여 줄 노트: 최신 주의 정적 노트 → 저장해 둔 노트 → 그 자리에서 만들기. 만들지 못하면 지난 노트라도.
+ * later(약속)를 주면 지난 노트가 있을 때 기다리지 않는다: 지난 노트를 renewing 표시와 함께 바로 돌려주고 새 노트는 응답 뒤에 만든다 */
+export async function noteFor({ env, get, slug, week, fixed, fetchFn, limits, later }) {
   if (fixed && fixed.week >= week) return fixed;
   const key = `note:v2:${week}:${slug}`;
   try { const kept = JSON.parse(await env.CACHE.get(key)); if (kept?.answers) return kept; } catch { /* 저장한 값이 없거나 깨짐 */ }
@@ -110,6 +111,10 @@ export async function noteFor({ env, get, slug, week, fixed, fetchFn, limits }) 
       try { await env.CACHE.put(key, JSON.stringify(note), { expirationTtl: opened ? KEEP : 3600 }); } catch { /* 저장 없이 계속 */ }
       return note;
     })().finally(() => pending.delete(key)));
+  }
+  if (fixed && later) {
+    later(pending.get(key).catch((e) => console.error('note renew', slug, e?.name, e?.message)));
+    return { ...fixed, renewing: true };
   }
   try {
     return await pending.get(key);
