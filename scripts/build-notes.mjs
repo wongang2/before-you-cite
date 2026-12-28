@@ -67,7 +67,7 @@ export function buildNotes(results, week, lookup) {
 }
 
 async function main(argv) {
-  const opt = { bulk: [], slugs: [], out: 'public/notes', week: '2026-12-20' };
+  const opt = { bulk: [], slugs: [], out: 'public/notes', week: '2026-12-27' };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i].replace(/^--/, '');
     if (!argv[i].startsWith('--')) opt.slugs.push(argv[i]);
