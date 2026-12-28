@@ -40,42 +40,6 @@
 표시가 있다고 해서 그 글이 거짓이라는 뜻은 아닙니다. 글쓴이는 스스로 밝혔지만, AI 답 대부분에는 그 말이 없습니다.
 뽑은 방법, 읽지 못한 글의 수, 한계는 [docs/findings.md](docs/findings.md)에 있습니다.
 
-## 실행 방법
-
-```bash
-git clone https://github.com/wongang2/before-you-cite && cd before-you-cite
-npm install
-npm test                                              # 테스트 172건
-export GENRANK_API_KEY='본인 키'
-echo "GENRANK_API_KEY=$GENRANK_API_KEY" > .dev.vars     # git에 올라가지 않는 파일
-npx wrangler dev                                      # 첫 화면과 미리 만든 각주를 볼 수 있습니다.
-```
-
-저장소에는 첫 화면의 질문 12개에 대한 각주만 들어 있습니다. 다른 질문도 찾고, 순위 문장을 붙이는 화면(`/rank`)도 보려면 목록과 기록을 한 번 만들어 넣습니다. 대회에 등록한 계정의 분당 30건 한도에 맞춰 천천히 받습니다. 등록하지 않은 계정이나 일요일에는 한도가 더 낮아 중간에 멈출 수 있습니다.
-
-```bash
-node scripts/seed-questions.mjs > questions.json      # 다른 질문을 찾을 때 쓰는 목록, 약 1분
-npx wrangler kv key put questions:v1 --path questions.json --binding CACHE --local
-node scripts/seed-ledger.mjs > ledger.json            # 1위 기록, 약 3분 30초
-npx wrangler kv key put ledger:v2 --path ledger.json --binding CACHE --local
-```
-
-키는 https://www.genrank.com/api-key 에서 무료로 발급받습니다. 저장소에는 키가 없습니다.
-
-## 쓴 GenRank.com API 경로
-
-서비스가 돌 때는 서버의 파일 하나(`src/genrank.js`)만 GenRank.com API를 부르고, 브라우저는 부르지 않습니다.
-
-| 엔드포인트 | 쓰는 곳 |
-|---|---|
-| `GET /questions/{slug}/results` | **각주의 바탕.** 질문 하나에 대한 AI 서비스별 답 전문, 답이 이름을 댄 상품(`entities`), 답이 근거로 든 글 주소(`citations`) |
-| `GET /categories/{key}/questions` | 질문 찾기 목록(전국 질문 4,017개), 무작위 표본 뽑기 |
-| `GET /categories` | 분야 검색, 새 에디션의 1위 덧붙이기 |
-| `GET /categories/{key}/rankings` | 순위 문장 판정, 새 에디션이 열렸는지 확인 |
-| `GET /categories/{key}/history` | 에디션마다의 1위와 점수 차 |
-| `GET /categories/{key}/matrix` · `/citations` | 「가장 많이 추천」「모든 AI가」 판정, 인용 도메인 |
-| `GET /entities/search` · `/entities/{id}/overview` · `/methodology` | 이름 맞추기, 순위표 밖 이름, 계산 방법 예고 |
-
 ## 누가, 언제 쓰나요
 
 금요일 밤, 생활 뉴스레터를 쓰는 편집자가 「모니터암은 AI가 이걸 추천하더라」는 한 줄을 넣으려고 합니다.
@@ -109,16 +73,6 @@ AI 답을 복사하면 근거가 된 글의 광고 표시는 따라오지 않습
 | 챗봇이나 검색창 | 서비스가 돌 때 언어 모델을 부르지 않습니다. 낱말 규칙과 원문만 씁니다 |
 
 GenRank.com 자료에는 답이 근거로 든 글의 주소까지만 있습니다. 「인용 전에」는 그 주소를 열어 본문을 읽고, 편집자가 인용문과 각주를 함께 복사해 자기 글에 붙여 넣을 수 있게 합니다.
-
-## 각주를 만드는 순서
-
-1. **답 받기.** GenRank API에 질문 하나의 결과를 한 번 요청합니다. 같은 주에는 저장한 값을 씁니다.
-2. **인용문 고르기.** 40~140자의 완전한 문장 가운데, 그 답에 나온 상품 이름이 들어 있는 문장을 먼저 고릅니다(`src/notes.js`).
-3. **글 열기.** 답이 근거로 든 글을 36개까지, 동시에 6개씩, 9초 안에 엽니다. 쇼핑몰, 영상, 소셜 미디어, 카페는 열지 않습니다(`src/open.js`).
-4. **문구 찾기.** 한 문장 안에 「무엇을 받았는지」와 「받았다는 말」이 함께 있어야 합니다. 「받지 않았다」는 문장은 뺍니다(`src/disclosure.js`, 테스트 28건).
-5. **네 가지로 나눠 적기.** 문구를 찾은 글, 열어 봤지만 문구를 찾지 못한 글, 열지 못한 글, 열지 않은 글. 문구를 찾지 못했다고 광고가 아니라고 말하지 않습니다. AI 답이 참고한 글에 제휴 글이 섞였다고 스스로 알렸으면 그 사실도 적습니다.
-
-배포본에는 질문 254개의 각주를 미리 만들어 두었습니다. 저장소에는 그중 첫 화면의 「질문 고르기」에 나오는 12개만 넣었고, 나머지는 `scripts/build-notes.mjs`로 만듭니다. 그 밖의 질문도 「다른 질문 찾기」에서 고르면 그 자리에서 만들고 30일 동안 저장합니다. 그사이 새 에디션이 나오면 다시 만듭니다. 배포본에서 미리 만들지 않은 질문 셋을 열어 보니 각주가 표시되기까지 처음에는 6~7초, 다시 열 때는 1초 이내가 걸렸습니다.
 
 ## 화면
 
@@ -194,13 +148,15 @@ return layout({
 
 모든 답에는 그 답이 나온 GenRank.com 질문 페이지 링크와 측정 주가 붙습니다. 첫 화면의 질문 목록에는 줄마다 그 질문의 GenRank.com 원문 링크가, 각주에는 근거 글 링크가 붙습니다.
 
-## 순위 문장 붙이기
+## 각주를 만드는 순서
 
-[/rank](https://before-you-cite.pages.dev/rank)에서는 「AI 추천 1위」 문장을 그림으로 만들어 글에 붙입니다. 글을 보낸 뒤 1위가 바뀌었을 때 독자가 그림을 새로 불러오면 옛 이름에 빨간 줄이 그어져 보입니다. 그림을 미리 저장하는 메일 앱에서는 예전 그림이 남을 수 있습니다. 「내내 1위」「모든 AI가」 같은 문장을 순위 기록과 맞춰 보는 칸도 여기에 있습니다. 붙인 글 견본은 [/example](https://before-you-cite.pages.dev/example)입니다.
+1. **답 받기.** GenRank API에 질문 하나의 결과를 한 번 요청합니다. 같은 주에는 저장한 값을 씁니다.
+2. **인용문 고르기.** 40~140자의 완전한 문장 가운데, 그 답에 나온 상품 이름이 들어 있는 문장을 먼저 고릅니다(`src/notes.js`).
+3. **글 열기.** 답이 근거로 든 글을 36개까지, 동시에 6개씩, 9초 안에 엽니다. 쇼핑몰, 영상, 소셜 미디어, 카페는 열지 않습니다(`src/open.js`).
+4. **문구 찾기.** 한 문장 안에 「무엇을 받았는지」와 「받았다는 말」이 함께 있어야 합니다. 「받지 않았다」는 문장은 뺍니다(`src/disclosure.js`, 테스트 28건).
+5. **네 가지로 나눠 적기.** 문구를 찾은 글, 열어 봤지만 문구를 찾지 못한 글, 열지 못한 글, 열지 않은 글. 문구를 찾지 못했다고 광고가 아니라고 말하지 않습니다. AI 답이 참고한 글에 제휴 글이 섞였다고 스스로 알렸으면 그 사실도 적습니다.
 
-## English
-
-> Before You Cite adds footnotes to quotes from AI answers. In our random sample, 252 of 688 AI product answers cited at least one article that carries a disclosure such as "I earn a commission", and only 27 of those answers said so (measured week of Dec 27, 2026; 286 of 701 and 22 the week before). This tool opens the cited articles, finds the sentence the author wrote, and copies it together with the quote. AI answers and citations: GenRank.com.
+배포본에는 질문 254개의 각주를 미리 만들어 두었습니다. 저장소에는 그중 첫 화면의 「질문 고르기」에 나오는 12개만 넣었고, 나머지는 `scripts/build-notes.mjs`로 만듭니다. 그 밖의 질문도 「다른 질문 찾기」에서 고르면 그 자리에서 만들고 30일 동안 저장합니다. 그사이 새 에디션이 나오면 다시 만듭니다. 배포본에서 미리 만들지 않은 질문 셋을 열어 보니 각주가 표시되기까지 처음에는 6~7초, 다시 열 때는 1초 이내가 걸렸습니다.
 
 ## 써 보는 순서
 
@@ -208,6 +164,50 @@ return layout({
 2. 「다른 AI의 답」에서 다른 서비스를 누릅니다. 빨간 숫자는 표시가 있는 글의 수입니다.
 3. 「다른 질문 찾기」에 `매트리스`를 넣고 「열면 그 자리에서 각주를 만듭니다」라고 적힌 질문을 엽니다.
 4. [세는 법](https://before-you-cite.pages.dev/method)에서 위 숫자를 어떻게 셌는지 봅니다.
+
+## 실행 방법
+
+```bash
+git clone https://github.com/wongang2/before-you-cite && cd before-you-cite
+npm install
+npm test                                              # 테스트 172건
+export GENRANK_API_KEY='본인 키'
+echo "GENRANK_API_KEY=$GENRANK_API_KEY" > .dev.vars     # git에 올라가지 않는 파일
+npx wrangler dev                                      # 첫 화면과 미리 만든 각주를 볼 수 있습니다.
+```
+
+저장소에는 첫 화면의 질문 12개에 대한 각주만 들어 있습니다. 다른 질문도 찾고, 순위 문장을 붙이는 화면(`/rank`)도 보려면 목록과 기록을 한 번 만들어 넣습니다. 대회에 등록한 계정의 분당 30건 한도에 맞춰 천천히 받습니다. 등록하지 않은 계정이나 일요일에는 한도가 더 낮아 중간에 멈출 수 있습니다.
+
+```bash
+node scripts/seed-questions.mjs > questions.json      # 다른 질문을 찾을 때 쓰는 목록, 약 1분
+npx wrangler kv key put questions:v1 --path questions.json --binding CACHE --local
+node scripts/seed-ledger.mjs > ledger.json            # 1위 기록, 약 3분 30초
+npx wrangler kv key put ledger:v2 --path ledger.json --binding CACHE --local
+```
+
+키는 https://www.genrank.com/api-key 에서 무료로 발급받습니다. 저장소에는 키가 없습니다.
+
+## 쓴 GenRank.com API 경로
+
+서비스가 돌 때는 서버의 파일 하나(`src/genrank.js`)만 GenRank.com API를 부르고, 브라우저는 부르지 않습니다.
+
+| 엔드포인트 | 쓰는 곳 |
+|---|---|
+| `GET /questions/{slug}/results` | **각주의 바탕.** 질문 하나에 대한 AI 서비스별 답 전문, 답이 이름을 댄 상품(`entities`), 답이 근거로 든 글 주소(`citations`) |
+| `GET /categories/{key}/questions` | 질문 찾기 목록(전국 질문 4,017개), 무작위 표본 뽑기 |
+| `GET /categories` | 분야 검색, 새 에디션의 1위 덧붙이기 |
+| `GET /categories/{key}/rankings` | 순위 문장 판정, 새 에디션이 열렸는지 확인 |
+| `GET /categories/{key}/history` | 에디션마다의 1위와 점수 차 |
+| `GET /categories/{key}/matrix` · `/citations` | 「가장 많이 추천」「모든 AI가」 판정, 인용 도메인 |
+| `GET /entities/search` · `/entities/{id}/overview` · `/methodology` | 이름 맞추기, 순위표 밖 이름, 계산 방법 예고 |
+
+## 순위 문장 붙이기
+
+[/rank](https://before-you-cite.pages.dev/rank)에서는 「AI 추천 1위」 문장을 그림으로 만들어 글에 붙입니다. 글을 보낸 뒤 1위가 바뀌었을 때 독자가 그림을 새로 불러오면 옛 이름에 빨간 줄이 그어져 보입니다. 그림을 미리 저장하는 메일 앱에서는 예전 그림이 남을 수 있습니다. 「내내 1위」「모든 AI가」 같은 문장을 순위 기록과 맞춰 보는 칸도 여기에 있습니다. 붙인 글 견본은 [/example](https://before-you-cite.pages.dev/example)입니다.
+
+## English
+
+> Before You Cite adds footnotes to quotes from AI answers. In our random sample, 252 of 688 AI product answers cited at least one article that carries a disclosure such as "I earn a commission", and only 27 of those answers said so (measured week of Dec 27, 2026; 286 of 701 and 22 the week before). This tool opens the cited articles, finds the sentence the author wrote, and copies it together with the quote. AI answers and citations: GenRank.com.
 
 ## 매주 갱신
 
