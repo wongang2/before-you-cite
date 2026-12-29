@@ -101,7 +101,7 @@ AI 답을 복사하면 근거가 된 글의 광고 표시는 따라오지 않습
 출처: GenRank.com
 ```
 
-각주 2의 글은 필립스 제품이 아닌 다른 이어폰의 후기입니다. 그래서 각주가 답 전체의 근거 글을 가리킨다는 말을 화면과 복사한 글에 늘 함께 적습니다.
+각주 2의 글은 필립스 제품이 아닌 다른 이어폰의 후기입니다. 그래서 각주가 붙으면 각주가 답 전체의 근거 글을 가리킨다는 말을 화면과 복사한 글에 함께 적습니다.
 
 **다시 여는 이유.** 새 측정 결과가 나오면 AI 답이 근거로 드는 글이 달라질 수 있습니다. 인용문을 문장함에 넣어 두면, 새 측정 주의 결과가 나왔을 때 답이 새로 근거로 든 글이 몇 개인지 알려 줍니다. 저장은 그 기기에만 하고 가입은 없습니다.
 
@@ -213,7 +213,7 @@ return layout({
 
 ## English
 
-> Before You Cite adds footnotes to quotes from AI answers. In our random sample, 252 of 688 AI product answers cited at least one article that carries a disclosure such as "I earn a commission", and only 27 of those answers said so (measured week of Dec 27, 2026; 286 of 701 and 22 the week before). This tool opens the cited articles, finds the sentence the author wrote, and copies it together with the quote. AI answers and citations: GenRank.com.
+> Before You Cite adds footnotes to quotes from AI answers. In our random sample, 252 of 688 AI product answers whose cited articles we checked rested on at least one article with a disclosure such as "I earn a commission", and only 27 of those told readers so (measured week of Dec 27, 2026; 286 of 701 and 22 the week before). This tool opens the cited articles, finds the sentence the author wrote, and copies it together with the quote. AI answers and citations: GenRank.com.
 
 ## 매주 갱신
 
@@ -242,7 +242,7 @@ npm run deploy:pages   # Pages (dist-pages를 만들고 올림)
 
 ## 출처와 이용 조건
 
-AI 답, 측정 주, 인용 주소, 순위의 출처는 GenRank.com입니다. 각주 문구의 출처는 각주마다 링크한 글입니다. 각주 노트에는 답에서 뽑은 한 문장, 글 제목, 주소, 문구만 저장하고 답 전문과 글 본문은 저장하지 않습니다. 그 밖에 서버 저장소에 질문 찾기 목록과 분야별 1위 기록을 둡니다. GenRank.com 질문 목록 전체도 저장소나 공개 주소에 두지 않습니다.
+AI 답, 측정 주, 인용 주소, 순위의 출처는 GenRank.com입니다. 각주 문구의 출처는 각주마다 링크한 글입니다. 각주 노트에는 답에서 뽑은 한 문장, 글 제목, 주소, 문구만 저장하고 답 전문과 글 본문은 저장하지 않습니다. 그 밖에 질문 찾기 목록과 분야별 1위 기록을 서버에 저장합니다. GenRank.com 질문 목록 전체는 GitHub 저장소에도 공개 주소에도 올리지 않습니다.
 GenRank.com은 주식회사 어크로스가 운영하며, 이 프로젝트는 GenRank.com이 추천·보증하는 서비스가 아닙니다.
 
 License: MIT (이 저장소의 코드에 적용합니다. AI 답과 순위의 출처는 GenRank.com이고, 각주 문구는 링크한 각 글에서 옮겼습니다)
