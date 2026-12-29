@@ -4,13 +4,55 @@
 
 배포 주소: https://before-you-cite.pages.dev · 출처: GenRank.com
 
+## 실행 방법
+
+```bash
+git clone https://github.com/wongang2/before-you-cite && cd before-you-cite
+npm install
+npm test                                              # 테스트 172건
+export GENRANK_API_KEY='본인 키'
+echo "GENRANK_API_KEY=$GENRANK_API_KEY" > .dev.vars     # git에 올라가지 않는 파일
+npx wrangler dev                                      # 첫 화면과 미리 만든 각주를 볼 수 있습니다.
+```
+
+저장소에는 첫 화면의 질문 12개에 대한 각주만 들어 있습니다. 다른 질문도 찾고, 순위 문장을 붙이는 화면(`/rank`)도 보려면 목록과 기록을 한 번 만들어 넣습니다. 대회에 등록한 계정의 분당 30건 한도에 맞춰 천천히 받습니다. 등록하지 않은 계정이나 일요일에는 한도가 더 낮아 중간에 멈출 수 있습니다.
+
+```bash
+node scripts/seed-questions.mjs > questions.json      # 다른 질문을 찾을 때 쓰는 목록, 약 1분
+npx wrangler kv key put questions:v1 --path questions.json --binding CACHE --local
+node scripts/seed-ledger.mjs > ledger.json            # 1위 기록, 약 3분 30초
+npx wrangler kv key put ledger:v2 --path ledger.json --binding CACHE --local
+```
+
+키는 https://www.genrank.com/api-key 에서 무료로 발급받습니다. 저장소에는 키가 없습니다.
+
+## 쓴 GenRank.com API 경로
+
+서비스가 돌 때는 서버의 파일 하나(`src/genrank.js`)만 GenRank.com API를 부르고, 브라우저는 부르지 않습니다.
+
+| 엔드포인트 | 쓰는 곳 |
+|---|---|
+| `GET /questions/{slug}/results` | **각주의 바탕.** 질문 하나에 대한 AI 서비스별 답 전문, 답이 이름을 댄 상품(`entities`), 답이 근거로 든 글 주소(`citations`) |
+| `GET /categories/{key}/questions` | 질문 찾기 목록(전국 질문 4,017개), 무작위 표본 뽑기 |
+| `GET /categories` | 분야 검색, 새 에디션의 1위 덧붙이기 |
+| `GET /categories/{key}/rankings` | 순위 문장 판정, 새 에디션이 열렸는지 확인 |
+| `GET /categories/{key}/history` | 에디션마다의 1위와 점수 차 |
+| `GET /categories/{key}/matrix` · `/citations` | 「가장 많이 추천」「모든 AI가」 판정, 인용 도메인 |
+| `GET /entities/search` · `/entities/{id}/overview` · `/methodology` | 이름 맞추기, 순위표 밖 이름, 계산 방법 예고 |
+
+## 느리거나 비었을 때
+
+그 자리에서 각주를 만드는 데 3초가 넘으면 글을 열어 보고 있다고 화면에 알립니다. 순위 문장 확인이 2.5초를 넘으면 「응답이 늦어지고 있습니다」를 보여 줍니다. 맞는 질문이 없거나, 요청이 몰리거나, GenRank.com이 응답하지 않으면 그 까닭을 화면에 적습니다.
+
+## 첫 화면
+
 | 휴대폰 첫 화면 (390px) | 다른 질문 | 그 자리에서 만든 각주 | 문구를 못 찾은 답 |
 |---|---|---|---|
 | ![첫 화면](docs/home.png) | ![질문](docs/question.png) | ![즉석](docs/live.png) | ![문구 없음](docs/clear.png) |
 
 ![넓은 화면 (1280px). 왼쪽에서 고르고 오른쪽 종이에서 복사](docs/desktop.png)
 
-그림과 아래 예시는 2026년 12월 27일 에디션 기준입니다. 새 에디션이 나오면 배포 화면의 문장과 각주는 달라집니다.
+그림과 아래 예시는 2026년 12월 27일 에디션 기준입니다. 새 에디션이 나오면 배포 화면의 문장과 각주는 달라질 수 있습니다.
 
 ## 무엇을 찾았나
 
@@ -68,7 +110,7 @@ AI 답을 복사하면 근거가 된 글의 광고 표시는 따라오지 않습
 | 이미 많은 형식 | 「인용 전에」 |
 |---|---|
 | 순위를 표나 차트로 다시 보여 줌 | 순위가 첫 화면에 없습니다. 결과물은 편집자가 자기 글에 붙이는 **인용문과 각주**입니다 |
-| 브랜드를 넣으면 언급률과 인용 출처를 점검 | 브랜드가 아니라 **옮겨 적을 문장**에서 시작하고, 출처의 이름이 아니라 **출처 본문에 적힌 한 문장**을 가져옵니다 |
+| 브랜드를 넣으면 언급률과 인용 출처를 점검 | 브랜드가 아니라 **질문**에서 시작해 답에서 옮겨 적을 문장을 뽑고, 출처의 이름이 아니라 **출처 본문에 적힌 한 문장**을 가져옵니다 |
 | AI끼리 추천이 같은지 비교 | 각주 화면에서는 추천이 같은지 따지지 않습니다. AI 서비스마다 답이 근거로 든 글을 열어, 수수료나 협찬을 밝힌 글의 수와 거기 적힌 문장을 보여 줍니다 |
 | 챗봇이나 검색창 | 서비스가 돌 때 언어 모델을 부르지 않습니다. 낱말 규칙과 원문만 씁니다 |
 
@@ -100,7 +142,7 @@ GenRank.com 자료에는 답이 근거로 든 글의 주소까지만 있습니�
 }
 ```
 
-배포본을 폭마다 잰 결과입니다. 전체 표는 [docs/mobile-check.md](docs/mobile-check.md)에, 이유는 [docs/design.md](docs/design.md)에 있습니다. 브라우저에서 화면 크기를 바꿔 가며 쟀고 실제 휴대폰에서 잰 값은 아닙니다.
+배포본을 폭마다 잰 결과입니다. 전체 표는 [docs/mobile-check.md](docs/mobile-check.md)에, 화면을 이렇게 정한 이유는 [docs/design.md](docs/design.md)에 있습니다. 브라우저에서 화면 크기를 바꿔 가며 쟀고 실제 휴대폰에서 잰 값은 아닙니다.
 
 | 화면 (320·360·390·430·768·1280px) | 가로 넘침 | 높이 44px 미만인 단추와 메뉴(글 속 링크 제외) | 대비 4.5 미만 | 가장 작은 글자 |
 |---|---|---|---|---|
@@ -150,11 +192,11 @@ return layout({
 
 ## 각주를 만드는 순서
 
-1. **답 받기.** GenRank API에 질문 하나의 결과를 한 번 요청합니다. 같은 주에는 저장한 값을 씁니다.
-2. **인용문 고르기.** 40~140자의 완전한 문장 가운데, 그 답에 나온 상품 이름이 들어 있는 문장을 먼저 고릅니다(`src/notes.js`).
-3. **글 열기.** 답이 근거로 든 글을 36개까지, 동시에 6개씩, 9초 안에 엽니다. 쇼핑몰, 영상, 소셜 미디어, 카페는 열지 않습니다(`src/open.js`).
+1. **답 받기.** GenRank API에 질문 하나의 결과를 한 번 요청합니다. 같은 주에는 저장해 둔 각주 노트를 씁니다.
+2. **인용문 고르기.** 40~140자의 완전한 문장 가운데, 그 답에 나온 상품 이름이 들어 있는 문장을 먼저 고릅니다(`src/notes.js`). 그런 문장이 없으면 다른 완전한 문장을 고릅니다.
+3. **글 열기.** 답이 근거로 든 글을 36개까지, 동시에 6개씩, 9초 안에 엽니다. 주요 쇼핑몰, 영상, 소셜 미디어, 카페는 열지 않고(`src/disclosure.js`), 제조사 누리집의 상품 페이지는 열 수 있습니다.
 4. **문구 찾기.** 한 문장 안에 「무엇을 받았는지」와 「받았다는 말」이 함께 있어야 합니다. 「받지 않았다」는 문장은 뺍니다(`src/disclosure.js`, 테스트 28건).
-5. **네 가지로 나눠 적기.** 문구를 찾은 글, 열어 봤지만 문구를 찾지 못한 글, 열지 못한 글, 열지 않은 글. 문구를 찾지 못했다고 광고가 아니라고 말하지 않습니다. AI 답이 참고한 글에 제휴 글이 섞였다고 스스로 알렸으면 그 사실도 적습니다.
+5. **네 가지로 나눠 적기.** 문구를 찾은 글, 열어 봤지만 문구를 찾지 못한 글, 열지 못한 글, 열지 않은 글. 문구를 찾지 못한 글을 「광고가 아닌 글」이라고 적지 않습니다. AI 답이 참고한 글에 제휴 글이 섞였다고 스스로 알렸으면 그 사실도 적습니다.
 
 배포본에는 질문 254개의 각주를 미리 만들어 두었습니다. 저장소에는 그중 첫 화면의 「질문 고르기」에 나오는 12개만 넣었고, 나머지는 `scripts/build-notes.mjs`로 만듭니다. 그 밖의 질문도 「다른 질문 찾기」에서 고르면 그 자리에서 만들고 30일 동안 저장합니다. 그사이 새 에디션이 나오면 다시 만듭니다. 배포본에서 미리 만들지 않은 질문 셋을 열어 보니 각주가 표시되기까지 처음에는 6~7초, 다시 열 때는 1초 이내가 걸렸습니다.
 
@@ -164,42 +206,6 @@ return layout({
 2. 「다른 AI의 답」에서 다른 서비스를 누릅니다. 빨간 숫자는 표시가 있는 글의 수입니다.
 3. 「다른 질문 찾기」에 `매트리스`를 넣고 「열면 그 자리에서 각주를 만듭니다」라고 적힌 질문을 엽니다.
 4. [세는 법](https://before-you-cite.pages.dev/method)에서 위 숫자를 어떻게 셌는지 봅니다.
-
-## 실행 방법
-
-```bash
-git clone https://github.com/wongang2/before-you-cite && cd before-you-cite
-npm install
-npm test                                              # 테스트 172건
-export GENRANK_API_KEY='본인 키'
-echo "GENRANK_API_KEY=$GENRANK_API_KEY" > .dev.vars     # git에 올라가지 않는 파일
-npx wrangler dev                                      # 첫 화면과 미리 만든 각주를 볼 수 있습니다.
-```
-
-저장소에는 첫 화면의 질문 12개에 대한 각주만 들어 있습니다. 다른 질문도 찾고, 순위 문장을 붙이는 화면(`/rank`)도 보려면 목록과 기록을 한 번 만들어 넣습니다. 대회에 등록한 계정의 분당 30건 한도에 맞춰 천천히 받습니다. 등록하지 않은 계정이나 일요일에는 한도가 더 낮아 중간에 멈출 수 있습니다.
-
-```bash
-node scripts/seed-questions.mjs > questions.json      # 다른 질문을 찾을 때 쓰는 목록, 약 1분
-npx wrangler kv key put questions:v1 --path questions.json --binding CACHE --local
-node scripts/seed-ledger.mjs > ledger.json            # 1위 기록, 약 3분 30초
-npx wrangler kv key put ledger:v2 --path ledger.json --binding CACHE --local
-```
-
-키는 https://www.genrank.com/api-key 에서 무료로 발급받습니다. 저장소에는 키가 없습니다.
-
-## 쓴 GenRank.com API 경로
-
-서비스가 돌 때는 서버의 파일 하나(`src/genrank.js`)만 GenRank.com API를 부르고, 브라우저는 부르지 않습니다.
-
-| 엔드포인트 | 쓰는 곳 |
-|---|---|
-| `GET /questions/{slug}/results` | **각주의 바탕.** 질문 하나에 대한 AI 서비스별 답 전문, 답이 이름을 댄 상품(`entities`), 답이 근거로 든 글 주소(`citations`) |
-| `GET /categories/{key}/questions` | 질문 찾기 목록(전국 질문 4,017개), 무작위 표본 뽑기 |
-| `GET /categories` | 분야 검색, 새 에디션의 1위 덧붙이기 |
-| `GET /categories/{key}/rankings` | 순위 문장 판정, 새 에디션이 열렸는지 확인 |
-| `GET /categories/{key}/history` | 에디션마다의 1위와 점수 차 |
-| `GET /categories/{key}/matrix` · `/citations` | 「가장 많이 추천」「모든 AI가」 판정, 인용 도메인 |
-| `GET /entities/search` · `/entities/{id}/overview` · `/methodology` | 이름 맞추기, 순위표 밖 이름, 계산 방법 예고 |
 
 ## 순위 문장 붙이기
 
